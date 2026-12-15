@@ -1951,7 +1951,7 @@ export function createApiApp(): Express {
         id: `FU-${auditId}`,
         auditId,
         status: followUpStatus,
-        actionTaken: hasIssues ? '' : 'Seluruh item patuh — tidak memerlukan tindak lanjut.',
+        actionTaken: hasIssues ? '' : 'Tidak ada temuan — tidak memerlukan tindak lanjut.',
         picName: auditedStaffName,
         targetDate: '',
         completedDate: hasIssues ? '' : auditDate,
@@ -1963,7 +1963,7 @@ export function createApiApp(): Express {
             actorName: actor.fullName,
             status: followUpStatus,
             note: hasIssues
-              ? `Audit dicatat dengan ${metrics.totalFindings} tidak patuh & ${metrics.totalNeedsImprovement} perlu perbaikan.`
+              ? `Audit dicatat dengan ${metrics.totalFindings} temuan.`
               : 'Audit selesai tanpa temuan.',
           },
         ],
@@ -1977,7 +1977,7 @@ export function createApiApp(): Express {
       status === 'Draft' ? 'CREATE_AUDIT_DRAFT' : 'SUBMIT_AUDIT',
       'AUDIT_HEADER',
       newAudit.id,
-      `${newAudit.auditNumber} — ${unit.name} (${category.name}), Kepatuhan ${metrics.complianceRate}%`
+      `${newAudit.auditNumber} — ${unit.name} (${category.name}), ${metrics.totalFindings} temuan`
     );
     saveDatabase(db);
     await triggerAutoSyncIfEnabled(db, actor);

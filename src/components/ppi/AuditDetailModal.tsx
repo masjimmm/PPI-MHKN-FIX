@@ -54,7 +54,7 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({ audit, onClo
                 action_type: 'Ekspor PDF',
                 document_title: `Laporan Detail Audit ${audit.auditNumber} — ${audit.unitName}`,
                 document_metadata: `Kategori: ${audit.categoryName} · Tanggal: ${audit.auditDate} · Format PDF`,
-                compliance_or_status: `Kepatuhan ${audit.complianceRate}%`,
+                compliance_or_status: audit.followUpStatus,
                 unit_name: audit.unitName,
               });
             }}
@@ -68,36 +68,40 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({ audit, onClo
     >
       <div className="space-y-5">
         {/* Top Metrics Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-          <div className="rounded-[16px] bg-white/75 border border-white p-3">
-            <p className="text-[10.5px] font-bold text-[#78909C]">KEPATUHAN</p>
-            <p className="text-xl font-extrabold font-mono tabular-nums text-[#16A36A] mt-0.5">
-              {audit.complianceRate}%
-            </p>
-          </div>
-          <div className="rounded-[16px] bg-white/75 border border-white p-3">
-            <p className="text-[10.5px] font-bold text-[#78909C]">PATUH</p>
-            <p className="text-xl font-extrabold font-mono tabular-nums text-[#064B78] mt-0.5">
-              {audit.totalCompliant}
-            </p>
-          </div>
-          <div className="rounded-[16px] bg-white/75 border border-white p-3">
-            <p className="text-[10.5px] font-bold text-[#78909C]">TIDAK PATUH</p>
-            <p className="text-xl font-extrabold font-mono tabular-nums text-[#F04452] mt-0.5">
-              {audit.totalFindings}
-            </p>
-          </div>
-          <div className="rounded-[16px] bg-white/75 border border-white p-3">
-            <p className="text-[10.5px] font-bold text-[#78909C]">PERLU PERBAIKAN</p>
-            <p className="text-xl font-extrabold font-mono tabular-nums text-[#D9820B] mt-0.5">
-              {audit.totalNeedsImprovement ?? 0}
-            </p>
-          </div>
-          <div className="rounded-[16px] bg-white/75 border border-white p-3 col-span-2 sm:col-span-1">
-            <p className="text-[10.5px] font-bold text-[#78909C]">TINDAK LANJUT</p>
-            <p className="text-xs font-extrabold text-[#159D98] mt-1.5">{audit.followUpStatus}</p>
-          </div>
-        </div>
+        {(() => {
+          const totalTemuan =
+            audit.findingEntries && audit.findingEntries.length > 0
+              ? audit.findingEntries.reduce((s, e) => s + e.findings.length, 0) || audit.findingEntries.length
+              : audit.findingsList && audit.findingsList.length > 0
+              ? audit.findingsList.length
+              : audit.totalFindings;
+          const totalPerbaikan =
+            audit.findingEntries && audit.findingEntries.length > 0
+              ? audit.findingEntries.reduce((s, e) => s + e.repairNotes.length, 0)
+              : audit.repairNotesList && audit.repairNotesList.length > 0
+              ? audit.repairNotesList.length
+              : audit.totalNeedsImprovement ?? 0;
+          return (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="rounded-[16px] bg-white/75 border border-white p-3">
+                <p className="text-[10.5px] font-bold text-[#78909C]">TOTAL TEMUAN</p>
+                <p className="text-xl font-extrabold font-mono tabular-nums text-[#064B78] mt-0.5">
+                  {totalTemuan}
+                </p>
+              </div>
+              <div className="rounded-[16px] bg-white/75 border border-white p-3">
+                <p className="text-[10.5px] font-bold text-[#78909C]">CATATAN PERBAIKAN</p>
+                <p className="text-xl font-extrabold font-mono tabular-nums text-[#D9820B] mt-0.5">
+                  {totalPerbaikan}
+                </p>
+              </div>
+              <div className="rounded-[16px] bg-white/75 border border-white p-3">
+                <p className="text-[10.5px] font-bold text-[#78909C]">TINDAK LANJUT</p>
+                <p className="text-xs font-extrabold text-[#159D98] mt-1.5">{audit.followUpStatus}</p>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Checklist Detail Table (shown only for legacy audits with checklist details) */}
         {audit.details.length > 0 && (
@@ -139,7 +143,11 @@ export const AuditDetailModal: React.FC<AuditDetailModalProps> = ({ audit, onClo
                               : 'text-[#94A3B8]'
                           }
                         >
-                          {d.answer || '—'}
+                          {d.answer === 'Patuh'
+                            ? 'Sesuai'
+                            : d.answer === 'Tidak Patuh'
+                            ? 'Temuan'
+                            : d.answer || '—'}
                         </span>
                       </td>
                       <td className="px-3 py-2.5 text-[#78909C]">

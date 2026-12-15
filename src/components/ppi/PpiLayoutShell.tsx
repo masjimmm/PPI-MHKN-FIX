@@ -56,7 +56,7 @@ const MENU_ITEMS: MenuItemConfig[] = [
   },
   { id: 'data_audit', label: 'Data Audit', icon: Database, visible: () => true },
   { id: 'rekapitulasi', label: 'Rekapitulasi Audit', icon: FileBarChart2, visible: () => true },
-  { id: 'monitoring', label: 'Monitoring Kepatuhan', icon: TrendingUp, visible: () => true },
+  { id: 'monitoring', label: 'Monitoring Audit', icon: TrendingUp, visible: () => true },
   { id: 'analisis_temuan', label: 'Analisis Temuan', icon: AlertTriangle, visible: () => true },
   { id: 'evaluasi_tl', label: 'Evaluasi & Tindak Lanjut', icon: ListChecks, visible: () => true },
   { id: 'manajemen_unit', label: 'Manajemen Unit', icon: Building2, visible: () => true },
@@ -909,8 +909,8 @@ export const PpiLayoutShell: React.FC<{ children: React.ReactNode }> = ({ childr
                             {a.categoryName} · {a.auditDate} · {a.auditorName}
                           </p>
                         </div>
-                        <span className="font-mono tabular-nums text-xs font-bold text-[#159D98] shrink-0">
-                          {a.complianceRate}%
+                        <span className="text-[11px] font-bold text-[#159D98] shrink-0">
+                          {a.followUpStatus}
                         </span>
                       </button>
                     ))}

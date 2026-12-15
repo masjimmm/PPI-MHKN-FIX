@@ -188,7 +188,7 @@ export const PpiLoginScreen: React.FC = () => {
               AUDIT SUPERVISI PPI
             </h1>
             <p className="text-[13px] sm:text-sm font-medium text-[#163B55]/85 mt-2 max-w-[36ch] leading-relaxed text-balance">
-              Sistem Monitoring &amp; Evaluasi Kepatuhan Pencegahan dan Pengendalian Infeksi
+              Sistem Monitoring &amp; Evaluasi Pencegahan dan Pengendalian Infeksi
             </p>
             <p className="text-xs font-semibold text-[#159D98] mt-1.5">
               {authStatus.hospitalName || 'Mayapada Hospital Kuningan'}

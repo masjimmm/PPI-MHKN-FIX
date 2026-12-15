@@ -314,7 +314,7 @@
       "id": "CAT-002",
       "code": "APD",
       "name": "APD",
-      "description": "Ketersediaan, kepatuhan penggunaan, dan pelepasan Alat Pelindung Diri sesuai transmisi.",
+      "description": "Ketersediaan, penggunaan, dan pelepasan Alat Pelindung Diri sesuai transmisi.",
       "active": true
     },
     {
@@ -335,7 +335,7 @@
       "id": "CAT-005",
       "code": "CHECKLIST",
       "name": "Checklist",
-      "description": "Kepatuhan bundel HAIs (VAP, ISK, IADP, IDO), kebersihan tangan, dan etiket batuk.",
+      "description": "Bundel HAIs (VAP, ISK, IADP, IDO), kebersihan tangan, dan etiket batuk.",
       "active": true
     }
   ],
@@ -1158,7 +1158,7 @@
       "device_info": "Windows PC - Windows · Chrome",
       "document_category": "Laporan Audit Supervisi",
       "action_type": "Ekspor PDF",
-      "document_title": "Laporan Rekapitulasi Audit Supervisi Kepatuhan PPI Triwulan III",
+      "document_title": "Laporan Rekapitulasi Audit Supervisi PPI Triwulan III",
       "document_metadata": "No. LAP/AUDIT-PPI/MHK/Q3-2026 · 21 Unit · Format PDF",
       "compliance_or_status": "Terverifikasi (92.4%)",
       "file_url_or_payload": "https://docs.google.com/spreadsheets/d/laporan-audit-supervisi-ppi-q3"
@@ -1254,7 +1254,7 @@
     {
       "doc_id": "DOC-MHK-003",
       "doc_number": "LAP/AUDIT-PPI/MHK/Q3-2026",
-      "doc_title": "Laporan Rekapitulasi Audit Supervisi Kepatuhan PPI Triwulan III",
+      "doc_title": "Laporan Rekapitulasi Audit Supervisi PPI Triwulan III",
       "category": "Laporan Audit Supervisi",
       "unit_owner": "Komite PPI",
       "uploaded_by": "Tim Supervisi PPI",

@@ -153,14 +153,14 @@ export function createInitialCategories(): MasterCategory[] {
       id: 'CAT-HH',
       code: 'HH',
       name: 'Hand Hygiene',
-      description: 'Kepatuhan kebersihan tangan petugas sesuai 5 Momen dan 6 Langkah WHO.',
+      description: 'Kebersihan tangan petugas sesuai 5 Momen dan 6 Langkah WHO.',
       active: true,
     },
     {
       id: 'CAT-APD',
       code: 'APD',
       name: 'APD (Alat Pelindung Diri)',
-      description: 'Kepatuhan pemakaian dan pelepasan Alat Pelindung Diri sesuai indikasi transmisi.',
+      description: 'Pemakaian dan pelepasan Alat Pelindung Diri sesuai indikasi transmisi.',
       active: true,
     },
     {
@@ -381,7 +381,7 @@ export function createInitialSavedDocuments(): SavedDocumentRecord[] {
     {
       doc_id: 'DOC-MHK-003',
       doc_number: 'LAP/AUDIT-PPI/MHK/Q3-2026',
-      doc_title: 'Laporan Rekapitulasi Audit Supervisi Kepatuhan PPI Triwulan III',
+      doc_title: 'Laporan Rekapitulasi Audit Supervisi PPI Triwulan III',
       category: 'Laporan Audit Supervisi',
       unit_owner: 'Komite PPI',
       uploaded_by: 'Tim Supervisi PPI',
@@ -461,9 +461,9 @@ export function createInitialDocumentLogs(): DocumentLogRecord[] {
       document_category: 'Laporan Audit Supervisi',
       action_type: 'Ekspor PDF',
       doc_number: 'LAP/AUDIT-PPI/MHK/Q3-2026',
-      document_title: 'Laporan Rekapitulasi Audit Supervisi Kepatuhan PPI Triwulan III',
+      document_title: 'Laporan Rekapitulasi Audit Supervisi PPI Triwulan III',
       document_metadata: 'No. LAP/AUDIT-PPI/MHK/Q3-2026 · 21 Unit · Format PDF',
-      compliance_or_status: 'Terverifikasi (92.4%)',
+      compliance_or_status: 'Terverifikasi',
       file_url_or_payload: 'https://docs.google.com/spreadsheets/d/laporan-audit-supervisi-ppi-q3',
     },
     {

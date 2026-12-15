@@ -36,7 +36,7 @@ export const PpiDataAuditView: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [followUpFilter, setFollowUpFilter] = useState('ALL');
   const [onlyNeedsImprovement, setOnlyNeedsImprovement] = useState(false);
-  const [sortBy, setSortBy] = useState<'date' | 'compliance' | 'unit'>('date');
+  const [sortBy, setSortBy] = useState<'date' | 'findings' | 'unit'>('date');
   const [sortAsc, setSortAsc] = useState(false);
   const [page, setPage] = useState(1);
   const [selectedAudit, setSelectedAudit] = useState<AuditRecord | null>(null);
@@ -54,7 +54,22 @@ export const PpiDataAuditView: React.FC = () => {
     clearNavFilterPreset();
   }, [clearNavFilterPreset, navFilterPreset]);
 
-  const target = state?.settings.complianceTarget ?? 85;
+  const countFindings = (a: AuditRecord) => {
+    if (a.findingEntries && a.findingEntries.length > 0) {
+      const sum = a.findingEntries.reduce((acc, e) => acc + e.findings.length, 0);
+      return sum > 0 ? sum : a.findingEntries.length;
+    }
+    if (a.findingsList && a.findingsList.length > 0) return a.findingsList.length;
+    return a.totalFindings;
+  };
+
+  const countRepairs = (a: AuditRecord) => {
+    if (a.findingEntries && a.findingEntries.length > 0) {
+      return a.findingEntries.reduce((acc, e) => acc + e.repairNotes.length, 0);
+    }
+    if (a.repairNotesList && a.repairNotesList.length > 0) return a.repairNotesList.length;
+    return a.totalNeedsImprovement ?? 0;
+  };
 
   const displayed = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -77,7 +92,7 @@ export const PpiDataAuditView: React.FC = () => {
     return [...list].sort((a, b) => {
       let diff = 0;
       if (sortBy === 'date') diff = a.auditDate.localeCompare(b.auditDate);
-      else if (sortBy === 'compliance') diff = a.complianceRate - b.complianceRate;
+      else if (sortBy === 'findings') diff = countFindings(a) - countFindings(b);
       else diff = a.unitName.localeCompare(b.unitName);
       return sortAsc ? diff : -diff;
     });
@@ -97,7 +112,7 @@ export const PpiDataAuditView: React.FC = () => {
   const safePage = Math.min(page, totalPages);
   const paginated = displayed.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  const handleSort = (col: 'date' | 'compliance' | 'unit') => {
+  const handleSort = (col: 'date' | 'findings' | 'unit') => {
     if (sortBy === col) setSortAsc((v) => !v);
     else {
       setSortBy(col);
@@ -294,19 +309,16 @@ export const PpiDataAuditView: React.FC = () => {
                 </th>
                 <th className="px-3 py-3 font-bold whitespace-nowrap">Kategori</th>
                 <th className="px-3 py-3 font-bold whitespace-nowrap">Auditor</th>
-                <th className="px-2.5 py-3 font-bold text-right whitespace-nowrap">Item</th>
-                <th className="px-2.5 py-3 font-bold text-right whitespace-nowrap">Patuh</th>
-                <th className="px-2.5 py-3 font-bold text-right whitespace-nowrap">Tidak Patuh</th>
-                <th className="px-2.5 py-3 font-bold text-right whitespace-nowrap">Perbaikan</th>
                 <th className="px-3 py-3 font-bold text-right whitespace-nowrap">
                   <button
                     type="button"
-                    onClick={() => handleSort('compliance')}
+                    onClick={() => handleSort('findings')}
                     className="inline-flex items-center gap-1 hover:text-[#159D98]"
                   >
-                    Kepatuhan <ArrowUpDown className="w-3 h-3" />
+                    Temuan <ArrowUpDown className="w-3 h-3" />
                   </button>
                 </th>
+                <th className="px-2.5 py-3 font-bold text-right whitespace-nowrap">Perbaikan</th>
                 <th className="px-3 py-3 font-bold whitespace-nowrap">Status</th>
                 <th className="px-3 py-3 font-bold text-right whitespace-nowrap">Aksi</th>
               </tr>
@@ -314,7 +326,7 @@ export const PpiDataAuditView: React.FC = () => {
             <tbody className="divide-y divide-[#064B78]/8">
               {paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={12} className="px-4 py-12 text-center text-[#78909C]">
+                  <td colSpan={9} className="px-4 py-12 text-center text-[#78909C]">
                     Belum ada data audit yang cocok dengan filter saat ini.
                   </td>
                 </tr>
@@ -341,28 +353,11 @@ export const PpiDataAuditView: React.FC = () => {
                       <td className="px-3 py-3 font-bold text-[#163B55] whitespace-nowrap">{a.unitName}</td>
                       <td className="px-3 py-3 text-[#163B55] whitespace-nowrap">{a.categoryName}</td>
                       <td className="px-3 py-3 text-[#78909C] whitespace-nowrap">{a.auditorName}</td>
-                      <td className="px-2.5 py-3 text-right font-mono tabular-nums">{a.totalApplicable}</td>
-                      <td className="px-2.5 py-3 text-right font-mono tabular-nums font-bold text-[#16A36A]">
-                        {a.totalCompliant}
+                      <td className="px-3 py-3 text-right font-mono tabular-nums font-bold text-[#D9820B]">
+                        {countFindings(a)}
                       </td>
-                      <td className="px-2.5 py-3 text-right font-mono tabular-nums font-bold text-[#F04452]">
-                        {a.totalFindings}
-                      </td>
-                      <td className="px-2.5 py-3 text-right font-mono tabular-nums font-bold text-[#D9820B]">
-                        {a.totalNeedsImprovement ?? 0}
-                      </td>
-                      <td className="px-3 py-3 text-right font-mono tabular-nums font-extrabold whitespace-nowrap">
-                        <span
-                          className={
-                            a.complianceRate >= target
-                              ? 'text-[#16A36A]'
-                              : a.complianceRate >= 70
-                              ? 'text-[#D9820B]'
-                              : 'text-[#F04452]'
-                          }
-                        >
-                          {a.complianceRate}%
-                        </span>
+                      <td className="px-2.5 py-3 text-right font-mono tabular-nums font-bold text-[#159D98]">
+                        {countRepairs(a)}
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">
                         <span className="font-semibold text-[#163B55]">{a.status}</span>

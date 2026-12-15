@@ -12,7 +12,7 @@ interface FindingRow {
   categoryId: string;
   categoryName: string;
   question: string;
-  status: 'Tidak Patuh' | 'Perlu Perbaikan';
+  status: 'Temuan' | 'Perlu Perbaikan';
   note: string;
   recommendation: string;
 }
@@ -22,12 +22,32 @@ export const PpiAnalisisTemuanView: React.FC = () => {
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState('ALL');
   const [unitFilter, setUnitFilter] = useState('ALL');
-  const [severityFilter, setSeverityFilter] = useState<'ALL' | 'Tidak Patuh' | 'Perlu Perbaikan'>('ALL');
+  const [severityFilter, setSeverityFilter] = useState<'ALL' | 'Temuan' | 'Perlu Perbaikan'>('ALL');
 
   const allFindings = useMemo<FindingRow[]>(() => {
     const rows: FindingRow[] = [];
     filteredAudits.forEach((a) => {
-      if (a.details.length > 0) {
+      if (a.findingEntries && a.findingEntries.length > 0) {
+        a.findingEntries.forEach((entry, eIdx) => {
+          entry.findings.forEach((findingText, fIdx) => {
+            rows.push({
+              id: `${a.id}-E${eIdx + 1}-F${fIdx + 1}`,
+              auditId: a.id,
+              auditNumber: a.auditNumber,
+              auditDate: a.auditDate,
+              unitId: a.unitId,
+              unitName: a.unitName,
+              categoryId: entry.categoryId || a.categoryId,
+              categoryName: entry.categoryName || a.categoryName,
+              question: findingText,
+              status: entry.repairNotes.length > 0 ? 'Perlu Perbaikan' : 'Temuan',
+              note: entry.repairNotes.join(' · ') || a.notes || findingText,
+              recommendation:
+                entry.recommendations[fIdx] || entry.recommendations.join('; ') || a.recommendation || '-',
+            });
+          });
+        });
+      } else if (a.details.length > 0) {
         a.details.forEach((d) => {
           if (d.answer === 'Tidak Patuh' || d.answer === 'Perlu Perbaikan') {
             rows.push({
@@ -40,7 +60,7 @@ export const PpiAnalisisTemuanView: React.FC = () => {
               categoryId: a.categoryId,
               categoryName: a.categoryName,
               question: d.question,
-              status: d.answer,
+              status: d.answer === 'Perlu Perbaikan' ? 'Perlu Perbaikan' : 'Temuan',
               note: d.finding || d.note || a.findingsSummary || '-',
               recommendation: d.recommendation || a.recommendation || '-',
             });
@@ -67,7 +87,7 @@ export const PpiAnalisisTemuanView: React.FC = () => {
             categoryId: a.categoryId,
             categoryName: a.categoryName,
             question: findingText,
-            status: a.repairNotes ? 'Perlu Perbaikan' : 'Tidak Patuh',
+            status: a.repairNotes ? 'Perlu Perbaikan' : 'Temuan',
             note: a.notes || findingText,
             recommendation:
               a.recommendationsList?.[idx] || a.recommendation || '-',
@@ -78,7 +98,7 @@ export const PpiAnalisisTemuanView: React.FC = () => {
     return rows;
   }, [filteredAudits]);
 
-  // Recurring Findings Detector (same category + unit + checklist question appearing >= 2 times)
+  // Recurring Findings Detector (same category + unit + finding appearing >= 2 times)
   const recurringFindings = useMemo(() => {
     const map = new Map<string, { unitName: string; categoryName: string; question: string; count: number; lastDate: string }>();
     allFindings.forEach((f) => {
@@ -136,7 +156,6 @@ export const PpiAnalisisTemuanView: React.FC = () => {
     });
   }, [allFindings, catFilter, search, severityFilter, unitFilter]);
 
-  const countTidakPatuh = allFindings.filter((f) => f.status === 'Tidak Patuh').length;
   const countPerbaikan = allFindings.filter((f) => f.status === 'Perlu Perbaikan').length;
 
   return (
@@ -146,7 +165,7 @@ export const PpiAnalisisTemuanView: React.FC = () => {
           <AlertTriangle className="w-5 h-5" />
         </div>
         <div>
-          <p className="text-[11px] font-bold text-[#F04452]">ROOT CAUSE &amp; POLA KETIDAKPATUHAN</p>
+          <p className="text-[11px] font-bold text-[#F04452]">ROOT CAUSE &amp; POLA TEMUAN</p>
           <h1 className="text-lg sm:text-xl font-extrabold text-[#064B78] font-display">
             Analisis Temuan Audit PPI
           </h1>
@@ -157,14 +176,10 @@ export const PpiAnalisisTemuanView: React.FC = () => {
       </section>
 
       {/* Summary Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         <div className="glass-card p-4">
           <p className="text-[11px] font-bold text-[#78909C]">TOTAL TEMUAN</p>
           <p className="text-2xl font-extrabold font-mono tabular-nums text-[#064B78] mt-1">{allFindings.length}</p>
-        </div>
-        <div className="glass-card p-4">
-          <p className="text-[11px] font-bold text-[#78909C]">TIDAK PATUH</p>
-          <p className="text-2xl font-extrabold font-mono tabular-nums text-[#F04452] mt-1">{countTidakPatuh}</p>
         </div>
         <div className="glass-card p-4">
           <p className="text-[11px] font-bold text-[#78909C]">PERLU PERBAIKAN</p>
@@ -181,7 +196,7 @@ export const PpiAnalisisTemuanView: React.FC = () => {
         <div className="glass-card p-5 space-y-3">
           <h2 className="text-sm font-bold text-[#064B78] font-display">Temuan Paling Sering Terjadi</h2>
           {topFindings.length === 0 ? (
-            <p className="text-xs text-[#78909C] py-6 text-center">Belum ada temuan ketidakpatuhan.</p>
+            <p className="text-xs text-[#78909C] py-6 text-center">Belum ada temuan audit tercatat.</p>
           ) : (
             <div className="space-y-2">
               {topFindings.map((item, idx) => (
@@ -274,7 +289,7 @@ export const PpiAnalisisTemuanView: React.FC = () => {
           </select>
           <select value={severityFilter} onChange={(e) => setSeverityFilter(e.target.value as never)} className="glass-input px-3 py-2 text-xs font-semibold">
             <option value="ALL">Semua Jenis Temuan</option>
-            <option value="Tidak Patuh">Tidak Patuh</option>
+            <option value="Temuan">Temuan</option>
             <option value="Perlu Perbaikan">Perlu Perbaikan</option>
           </select>
         </div>
@@ -286,7 +301,7 @@ export const PpiAnalisisTemuanView: React.FC = () => {
                 <th className="py-2.5 px-3 font-bold">Audit &amp; Tanggal</th>
                 <th className="py-2.5 px-3 font-bold">Unit</th>
                 <th className="py-2.5 px-3 font-bold">Kategori</th>
-                <th className="py-2.5 px-3 font-bold">Indikator &amp; Catatan</th>
+                <th className="py-2.5 px-3 font-bold">Temuan &amp; Catatan</th>
                 <th className="py-2.5 px-3 font-bold">Status</th>
                 <th className="py-2.5 px-3 font-bold">Rekomendasi</th>
               </tr>
@@ -316,7 +331,7 @@ export const PpiAnalisisTemuanView: React.FC = () => {
                       <p className="text-[11px] text-[#78909C] mt-0.5">{f.note}</p>
                     </td>
                     <td className="py-2.5 px-3 font-bold whitespace-nowrap">
-                      <span className={f.status === 'Tidak Patuh' ? 'text-[#F04452]' : 'text-[#D9820B]'}>
+                      <span className={f.status === 'Temuan' ? 'text-[#F04452]' : 'text-[#D9820B]'}>
                         {f.status}
                       </span>
                     </td>

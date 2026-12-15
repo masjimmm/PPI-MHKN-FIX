@@ -232,7 +232,13 @@ export const PpiEvaluasiFollowUpView: React.FC = () => {
                   </div>
 
                   <p className="text-xs text-[#163B55]">
-                    <strong>Temuan:</strong> {a.totalFindings} Tidak Patuh · {a.totalNeedsImprovement ?? 0} Perlu Perbaikan
+                    <strong>Temuan:</strong>{' '}
+                    {a.findingEntries && a.findingEntries.length > 0
+                      ? a.findingEntries.reduce((s, e) => s + e.findings.length, 0) || a.findingEntries.length
+                      : a.findingsList && a.findingsList.length > 0
+                      ? a.findingsList.length
+                      : a.totalFindings}{' '}
+                    temuan
                     {a.findingsSummary ? ` — ${a.findingsSummary}` : ''}
                   </p>
 

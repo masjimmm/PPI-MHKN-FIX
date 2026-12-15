@@ -433,7 +433,7 @@ export const PpiSettingsView: React.FC = () => {
               Admin &amp; Pengaturan Sistem
             </h1>
             <p className="text-xs text-[#78909C] mt-0.5">
-              Kelola pengguna (4 role), kategori &amp; checklist dinamis, target kepatuhan, Google Sheets, dan log audit.
+              Kelola pengguna (4 role), kategori &amp; pengaturan umum, Google Sheets, dan log audit.
             </p>
           </div>
         </div>
@@ -686,10 +686,10 @@ export const PpiSettingsView: React.FC = () => {
         </section>
       )}
 
-      {/* TAB 3: HOSPITAL & TARGET SETTINGS */}
+      {/* TAB 3: HOSPITAL & GENERAL SETTINGS */}
       {tab === 'hospital' && (
         <form onSubmit={(e) => void handleSaveSettings(e, 'hospital')} className="glass-card p-5 space-y-4 max-w-2xl">
-          <h2 className="text-sm font-bold text-[#064B78] font-display">Identitas Rumah Sakit &amp; Target Kepatuhan</h2>
+          <h2 className="text-sm font-bold text-[#064B78] font-display">Identitas Rumah Sakit &amp; Periode Audit</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-xs font-semibold text-[#163B55] mb-1">Nama Rumah Sakit</label>
@@ -727,7 +727,7 @@ export const PpiSettingsView: React.FC = () => {
                 className="glass-input w-full px-3 py-2 text-xs"
               />
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-[#163B55] mb-1">Label Periode Audit</label>
               <input
                 type="text"
@@ -737,20 +737,6 @@ export const PpiSettingsView: React.FC = () => {
                   setAuditPeriodLabel(e.target.value);
                 }}
                 className="glass-input w-full px-3 py-2 text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#163B55] mb-1">Target Kepatuhan PPI (%)</label>
-              <input
-                type="number"
-                min={50}
-                max={100}
-                value={complianceTarget}
-                onChange={(e) => {
-                  dirtyHospitalRef.current = true;
-                  setComplianceTarget(Number(e.target.value));
-                }}
-                className="glass-input w-full px-3 py-2 text-xs font-mono"
               />
             </div>
           </div>

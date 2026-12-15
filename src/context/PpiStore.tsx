@@ -35,7 +35,7 @@ const NAV_PAGE_LABELS: Record<NavPage, string> = {
   input_audit: 'Input Audit Supervisi',
   data_audit: 'Data Audit',
   rekapitulasi: 'Rekapitulasi Audit',
-  monitoring: 'Monitoring Kepatuhan',
+  monitoring: 'Monitoring Audit',
   analisis_temuan: 'Analisis Temuan',
   evaluasi_tl: 'Evaluasi & Tindak Lanjut',
   manajemen_unit: 'Manajemen Unit',

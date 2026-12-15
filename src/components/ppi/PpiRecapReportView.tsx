@@ -7,6 +7,7 @@ import {
   Printer,
 } from 'lucide-react';
 import { usePpiStore } from '../../context/PpiStore';
+import type { AuditRecord } from '../../types/ppi';
 import {
   exportAuditsExcel,
   exportExecutiveReportPdf,
@@ -14,12 +15,27 @@ import {
   type ExecutiveReportType,
 } from '../../utils/ppiExport';
 
+function countFindings(a: AuditRecord): number {
+  if (a.findingEntries && a.findingEntries.length > 0) {
+    const sum = a.findingEntries.reduce((acc, e) => acc + e.findings.length, 0);
+    return sum > 0 ? sum : a.findingEntries.length;
+  }
+  if (a.findingsList && a.findingsList.length > 0) return a.findingsList.length;
+  return a.totalFindings;
+}
+
+function countRepairs(a: AuditRecord): number {
+  if (a.findingEntries && a.findingEntries.length > 0) {
+    return a.findingEntries.reduce((acc, e) => acc + e.repairNotes.length, 0);
+  }
+  if (a.repairNotesList && a.repairNotesList.length > 0) return a.repairNotesList.length;
+  return a.totalNeedsImprovement ?? 0;
+}
+
 const REPORT_TYPES: Array<{ id: ExecutiveReportType; title: string; desc: string }> = [
-  { id: 'monthly', title: 'Laporan Audit Bulanan', desc: 'Rekap seluruh audit supervisi beserta status pencapaian target bulanan.' },
-  { id: 'unit', title: 'Laporan per Unit', desc: 'Kepatuhan, temuan, dan penyelesaian tindak lanjut seluruh unit rumah sakit.' },
-  { id: 'category', title: 'Laporan per Kategori', desc: 'Analisis kepatuhan Hand Hygiene, APD, 5R, Lingkungan, dan Sarana PPI.' },
-  { id: 'compliance', title: 'Laporan Kepatuhan', desc: 'Daftar unit & audit berdasarkan pencapaian target standar PPI.' },
-  { id: 'noncompliance', title: 'Laporan Ketidakpatuhan', desc: 'Rincian item Tidak Patuh & Perlu Perbaikan lengkap dengan rekomendasi.' },
+  { id: 'monthly', title: 'Laporan Audit Bulanan', desc: 'Rekap seluruh audit supervisi beserta ringkasan temuan dan tindak lanjut bulanan.' },
+  { id: 'unit', title: 'Laporan per Unit', desc: 'Jumlah audit, temuan, dan penyelesaian tindak lanjut seluruh unit rumah sakit.' },
+  { id: 'category', title: 'Laporan per Kategori', desc: 'Ringkasan audit dan temuan Hand Hygiene, APD, 5R, Lingkungan, dan Sarana PPI.' },
   { id: 'followup', title: 'Laporan Evaluasi & Tindak Lanjut', desc: 'Status progres korektif, penanggung jawab, target waktu, dan verifikasi IPCN.' },
 ];
 
@@ -30,7 +46,6 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
   const [catFilter, setCatFilter] = useState('ALL');
   const [monthFilter, setMonthFilter] = useState('ALL');
 
-  const target = state?.settings.complianceTarget ?? 85;
   const units = state?.units ?? [];
   const categories = state?.categories ?? [];
 
@@ -48,10 +63,8 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
       .filter((u) => u.active)
       .map((u) => {
         const list = scopedAudits.filter((a) => a.unitId === u.id);
-        const patuh = list.reduce((s, a) => s + a.totalCompliant, 0);
-        const app = list.reduce((s, a) => s + a.totalApplicable, 0);
-        const totalFindings = list.reduce((s, a) => s + a.totalFindings, 0);
-        const totalNeeds = list.reduce((s, a) => s + (a.totalNeedsImprovement ?? 0), 0);
+        const totalFindings = list.reduce((s, a) => s + countFindings(a), 0);
+        const totalNeeds = list.reduce((s, a) => s + countRepairs(a), 0);
         const resolvedFindings = list.filter((a) => a.followUpStatus === 'Selesai').length;
         const pendingFindings = list.length - resolvedFindings;
         return {
@@ -63,7 +76,6 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
           totalNeeds,
           resolvedFindings,
           pendingFindings,
-          avgCompliance: app > 0 ? Math.round((patuh / app) * 1000) / 10 : 0,
         };
       });
   }, [scopedAudits, units]);
@@ -72,17 +84,18 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
     return categories
       .filter((c) => c.active)
       .map((c) => {
-        const list = scopedAudits.filter((a) => a.categoryId === c.id);
-        const patuh = list.reduce((s, a) => s + a.totalCompliant, 0);
-        const app = list.reduce((s, a) => s + a.totalApplicable, 0);
+        const list = scopedAudits.filter((a) => {
+          if (a.findingEntries && a.findingEntries.length > 0) {
+            return a.findingEntries.some((e) => e.categoryId === c.id) || a.categoryId === c.id;
+          }
+          return a.categoryId === c.id;
+        });
         return {
           categoryId: c.id,
           categoryName: c.name,
           totalAudits: list.length,
-          patuh,
-          tidakPatuh: list.reduce((s, a) => s + a.totalFindings, 0),
-          perluPerbaikan: list.reduce((s, a) => s + (a.totalNeedsImprovement ?? 0), 0),
-          rate: app > 0 ? Math.round((patuh / app) * 1000) / 10 : 0,
+          totalFindings: list.reduce((s, a) => s + countFindings(a), 0),
+          totalRepairs: list.reduce((s, a) => s + countRepairs(a), 0),
         };
       });
   }, [categories, scopedAudits]);
@@ -105,7 +118,7 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
                 Laporan Audit Supervisi PPI
               </h1>
               <p className="text-xs text-[#78909C] mt-0.5">
-                6 jenis laporan siap ekspor ke PDF berlogo rumah sakit, Excel, dan pratinjau cetak.
+                4 jenis laporan siap ekspor ke PDF berlogo rumah sakit, Excel, dan pratinjau cetak.
               </p>
             </div>
           </div>
@@ -164,8 +177,8 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
           </div>
         </section>
 
-        {/* 6 Report Selector Cards */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 print-hide">
+        {/* 4 Report Selector Cards */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 print-hide">
           {REPORT_TYPES.map((rep) => {
             const active = selectedReport === rep.id;
             return (
@@ -245,9 +258,9 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
                   <tr className="border-b border-[#064B78]/12 text-[#064B78]">
                     <th className="py-2.5 px-3 font-bold">Unit</th>
                     <th className="py-2.5 px-3 font-bold text-right">Audit</th>
-                    <th className="py-2.5 px-3 font-bold text-right">Tidak Patuh</th>
-                    <th className="py-2.5 px-3 font-bold text-right">Perlu Perbaikan</th>
-                    <th className="py-2.5 px-3 font-bold text-right">Kepatuhan</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Total Temuan</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Catatan Perbaikan</th>
+                    <th className="py-2.5 px-3 font-bold text-right">TL Selesai</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#064B78]/8">
@@ -255,9 +268,11 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
                     <tr key={r.unitId} className="glass-table-row">
                       <td className="py-2.5 px-3 font-bold text-[#064B78]">{r.unitName}</td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums">{r.totalAudits}</td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#F04452] font-bold">{r.totalFindings}</td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#D9820B] font-bold">{r.totalNeeds}</td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-extrabold text-[#16A36A]">{r.avgCompliance}%</td>
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#D9820B] font-bold">{r.totalFindings}</td>
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#159D98] font-bold">{r.totalNeeds}</td>
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-[#163B55]">
+                        {r.resolvedFindings}/{r.totalAudits}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -268,10 +283,8 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
                   <tr className="border-b border-[#064B78]/12 text-[#064B78]">
                     <th className="py-2.5 px-3 font-bold">Kategori Audit</th>
                     <th className="py-2.5 px-3 font-bold text-right">Audit</th>
-                    <th className="py-2.5 px-3 font-bold text-right">Patuh</th>
-                    <th className="py-2.5 px-3 font-bold text-right">Tidak Patuh</th>
-                    <th className="py-2.5 px-3 font-bold text-right">Perlu Perbaikan</th>
-                    <th className="py-2.5 px-3 font-bold text-right">Kepatuhan</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Total Temuan</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Catatan Perbaikan</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#064B78]/8">
@@ -279,10 +292,8 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
                     <tr key={c.categoryId} className="glass-table-row">
                       <td className="py-2.5 px-3 font-bold text-[#064B78]">{c.categoryName}</td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums">{c.totalAudits}</td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#16A36A] font-bold">{c.patuh}</td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#F04452] font-bold">{c.tidakPatuh}</td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#D9820B] font-bold">{c.perluPerbaikan}</td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-extrabold text-[#064B78]">{c.rate}%</td>
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#D9820B] font-bold">{c.totalFindings}</td>
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#159D98] font-bold">{c.totalRepairs}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -295,7 +306,7 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
                     <th className="py-2.5 px-3 font-bold">Tanggal</th>
                     <th className="py-2.5 px-3 font-bold">Unit</th>
                     <th className="py-2.5 px-3 font-bold">Kategori</th>
-                    <th className="py-2.5 px-3 font-bold text-right">Kepatuhan</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Temuan</th>
                     <th className="py-2.5 px-3 font-bold">Tindak Lanjut</th>
                   </tr>
                 </thead>
@@ -313,7 +324,9 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
                         <td className="py-2.5 px-3 font-mono">{a.auditDate}</td>
                         <td className="py-2.5 px-3 font-bold">{a.unitName}</td>
                         <td className="py-2.5 px-3">{a.categoryName}</td>
-                        <td className="py-2.5 px-3 text-right font-mono font-extrabold text-[#16A36A]">{a.complianceRate}%</td>
+                        <td className="py-2.5 px-3 text-right font-mono font-bold text-[#D9820B]">
+                          {countFindings(a)}
+                        </td>
                         <td className="py-2.5 px-3">{a.followUpStatus}</td>
                       </tr>
                     ))
@@ -341,7 +354,7 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
               Rekapitulasi Audit Supervisi PPI
             </h1>
             <p className="text-xs text-[#78909C] mt-0.5">
-              Periode aktif: {periodLabel} · Target Kepatuhan {target}%
+              Periode aktif: {periodLabel}
             </p>
           </div>
         </div>
@@ -354,7 +367,7 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
                 document_category: 'Laporan Audit Supervisi',
                 action_type: 'Ekspor PDF',
                 document_title: `Rekapitulasi Audit Supervisi PPI (${periodLabel})`,
-                document_metadata: `${unitSummary.length} unit aktif · Target ${target}% · Format PDF`,
+                document_metadata: `${unitSummary.length} unit aktif · Format PDF`,
                 compliance_or_status: 'Terverifikasi',
               });
               notify('success', 'PDF Rekapitulasi berhasil diunduh.');
@@ -381,21 +394,12 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
               className="rounded-[18px] bg-white/75 hover:bg-white border border-white p-4 text-left transition-all hover:shadow-md"
             >
               <p className="text-xs font-bold text-[#064B78] truncate">{c.categoryName}</p>
-              <p
-                className={`text-2xl font-extrabold font-mono tabular-nums mt-2 ${
-                  c.totalAudits === 0
-                    ? 'text-[#94A3B8]'
-                    : c.rate >= target
-                    ? 'text-[#16A36A]'
-                    : c.rate >= 70
-                    ? 'text-[#D9820B]'
-                    : 'text-[#F04452]'
-                }`}
-              >
-                {c.rate}%
+              <p className="text-2xl font-extrabold font-mono tabular-nums mt-2 text-[#064B78]">
+                {c.totalAudits}
+                <span className="text-xs font-semibold text-[#78909C] ml-1">audit</span>
               </p>
               <p className="text-[11px] text-[#78909C] mt-1">
-                {c.totalAudits} audit · {c.tidakPatuh} TP · {c.perluPerbaikan} PP
+                {c.totalFindings} temuan · {c.totalRepairs} perbaikan
               </p>
             </button>
           ))}
@@ -416,10 +420,9 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
                 <th className="px-4 py-3 font-bold">Unit Rumah Sakit</th>
                 <th className="px-3 py-3 font-bold">Jenis Unit</th>
                 <th className="px-3 py-3 font-bold text-right">Jml Audit</th>
-                <th className="px-3 py-3 font-bold text-right">Tidak Patuh</th>
-                <th className="px-3 py-3 font-bold text-right">Perlu Perbaikan</th>
-                <th className="px-3 py-3 font-bold text-right">TL Selesai</th>
-                <th className="px-4 py-3 font-bold text-right">Kepatuhan</th>
+                <th className="px-3 py-3 font-bold text-right">Total Temuan</th>
+                <th className="px-3 py-3 font-bold text-right">Catatan Perbaikan</th>
+                <th className="px-4 py-3 font-bold text-right">TL Selesai</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#064B78]/8">
@@ -432,29 +435,14 @@ export const PpiRecapReportView: React.FC<{ mode: 'rekapitulasi' | 'laporan' }> 
                   <td className="px-4 py-3 font-bold text-[#064B78]">{r.unitName}</td>
                   <td className="px-3 py-3 text-[#78909C]">{r.unitType}</td>
                   <td className="px-3 py-3 text-right font-mono tabular-nums">{r.totalAudits}</td>
-                  <td className="px-3 py-3 text-right font-mono tabular-nums font-bold text-[#F04452]">
+                  <td className="px-3 py-3 text-right font-mono tabular-nums font-bold text-[#D9820B]">
                     {r.totalFindings}
                   </td>
-                  <td className="px-3 py-3 text-right font-mono tabular-nums font-bold text-[#D9820B]">
+                  <td className="px-3 py-3 text-right font-mono tabular-nums font-bold text-[#159D98]">
                     {r.totalNeeds}
                   </td>
-                  <td className="px-3 py-3 text-right font-mono tabular-nums text-[#163B55]">
-                    {r.resolvedFindings}/{r.totalAudits}
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums font-extrabold">
-                    <span
-                      className={
-                        r.totalAudits === 0
-                          ? 'text-[#94A3B8]'
-                          : r.avgCompliance >= target
-                          ? 'text-[#16A36A]'
-                          : r.avgCompliance >= 70
-                          ? 'text-[#D9820B]'
-                          : 'text-[#F04452]'
-                      }
-                    >
-                      {r.totalAudits === 0 ? 'Belum diaudit' : `${r.avgCompliance}%`}
-                    </span>
+                  <td className="px-4 py-3 text-right font-mono tabular-nums font-bold text-[#163B55]">
+                    {r.totalAudits === 0 ? 'Belum diaudit' : `${r.resolvedFindings}/${r.totalAudits}`}
                   </td>
                 </tr>
               ))}

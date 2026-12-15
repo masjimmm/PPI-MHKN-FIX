@@ -7,14 +7,13 @@ import {
   Legend,
   Line,
   LineChart,
-  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
 import {
-  AlertOctagon,
+  AlertTriangle,
   Building2,
   CheckCircle2,
   ClipboardList,
@@ -22,16 +21,32 @@ import {
   ExternalLink,
   Plus,
   Printer,
-  ShieldCheck,
-  Wrench,
   X,
 } from 'lucide-react';
 import { usePpiStore } from '../../context/PpiStore';
-import { canInputAudit } from '../../types/ppi';
+import { canInputAudit, type AuditRecord } from '../../types/ppi';
 import { MayapadaLogo } from '../MayapadaLogo';
 import { exportExecutiveReportPdf } from '../../utils/ppiExport';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+function countAuditFindings(a: AuditRecord): number {
+  if (a.findingEntries && a.findingEntries.length > 0) {
+    const sum = a.findingEntries.reduce((acc, e) => acc + e.findings.length, 0);
+    if (sum > 0) return sum;
+    return a.findingEntries.length;
+  }
+  if (a.findingsList && a.findingsList.length > 0) return a.findingsList.length;
+  return a.totalFindings;
+}
+
+function countAuditRepairs(a: AuditRecord): number {
+  if (a.findingEntries && a.findingEntries.length > 0) {
+    return a.findingEntries.reduce((acc, e) => acc + e.repairNotes.length, 0);
+  }
+  if (a.repairNotesList && a.repairNotesList.length > 0) return a.repairNotesList.length;
+  return a.totalNeedsImprovement ?? 0;
+}
 
 const CircularProgress: React.FC<{ percent: number; size?: number; stroke?: number }> = ({
   percent,
@@ -95,11 +110,10 @@ export const PpiDashboardView: React.FC = () => {
 
   const units = state?.units ?? [];
   const categories = state?.categories ?? [];
-  const target = state?.settings.complianceTarget ?? 85;
 
   const activeUnits = useMemo(() => units.filter((u) => u.active), [units]);
 
-  // 6 KPI Calculations (strictly from real stored audits, zero fake data)
+  // 4 KPI Calculations (strictly from real stored audits)
   const kpi = useMemo(() => {
     const totalAudits = filteredAudits.length;
     const auditedUnitIds = new Set(filteredAudits.map((a) => a.unitId));
@@ -107,26 +121,18 @@ export const PpiDashboardView: React.FC = () => {
     const auditedUnitsCount = activeUnits.filter((u) => auditedUnitIds.has(u.id)).length;
     const unauditedUnitsCount = Math.max(0, totalUnitsCount - auditedUnitsCount);
 
-    let totalCompliant = 0;
-    let totalApplicable = 0;
-    let totalNonCompliant = 0;
-    let totalNeedsImprovement = 0;
+    let totalFindings = 0;
+    let totalRepairs = 0;
     let followUpResolved = 0;
     let followUpPending = 0;
 
     filteredAudits.forEach((a) => {
-      totalCompliant += a.totalCompliant;
-      totalApplicable += a.totalApplicable;
-      totalNonCompliant += a.totalFindings;
-      totalNeedsImprovement += a.totalNeedsImprovement ?? 0;
+      totalFindings += countAuditFindings(a);
+      totalRepairs += countAuditRepairs(a);
       if (a.followUpStatus === 'Selesai') followUpResolved += 1;
       else followUpPending += 1;
     });
 
-    const complianceRate =
-      totalApplicable > 0 ? Math.round((totalCompliant / totalApplicable) * 1000) / 10 : 0;
-    const nonComplianceRate =
-      totalApplicable > 0 ? Math.round((totalNonCompliant / totalApplicable) * 1000) / 10 : 0;
     const followUpRate =
       totalAudits > 0 ? Math.round((followUpResolved / totalAudits) * 1000) / 10 : 0;
 
@@ -135,12 +141,8 @@ export const PpiDashboardView: React.FC = () => {
       totalUnitsCount,
       auditedUnitsCount,
       unauditedUnitsCount,
-      complianceRate,
-      nonComplianceRate,
-      totalCompliant,
-      totalApplicable,
-      totalNonCompliant,
-      totalNeedsImprovement,
+      totalFindings,
+      totalRepairs,
       followUpResolved,
       followUpPending,
       followUpRate,
@@ -152,20 +154,21 @@ export const PpiDashboardView: React.FC = () => {
     return categories
       .filter((c) => c.active)
       .map((cat) => {
-        const list = filteredAudits.filter((a) => a.categoryId === cat.id);
-        const patuh = list.reduce((s, a) => s + a.totalCompliant, 0);
-        const app = list.reduce((s, a) => s + a.totalApplicable, 0);
-        const tp = list.reduce((s, a) => s + a.totalFindings, 0);
-        const pp = list.reduce((s, a) => s + (a.totalNeedsImprovement ?? 0), 0);
-        const rate = app > 0 ? Math.round((patuh / app) * 1000) / 10 : 0;
+        const list = filteredAudits.filter((a) => {
+          if (a.findingEntries && a.findingEntries.length > 0) {
+            return a.findingEntries.some((e) => e.categoryId === cat.id) || a.categoryId === cat.id;
+          }
+          return a.categoryId === cat.id;
+        });
+        const temuan = list.reduce((s, a) => s + countAuditFindings(a), 0);
+        const perbaikan = list.reduce((s, a) => s + countAuditRepairs(a), 0);
         return {
           categoryId: cat.id,
           name: cat.name,
           shortName: cat.name.length > 16 ? `${cat.name.slice(0, 15)}…` : cat.name,
-          kepatuhan: rate,
           audits: list.length,
-          tidakPatuh: tp,
-          perluPerbaikan: pp,
+          temuan,
+          perbaikan,
         };
       });
   }, [categories, filteredAudits]);
@@ -179,57 +182,53 @@ export const PpiDashboardView: React.FC = () => {
   const unitsInSelectedCategory = useMemo(() => {
     if (!selectedCategoryDrillId) return [];
     return activeUnits.map((u) => {
-      const list = filteredAudits.filter(
-        (a) => a.categoryId === selectedCategoryDrillId && a.unitId === u.id
-      );
-      const patuh = list.reduce((s, a) => s + a.totalCompliant, 0);
-      const app = list.reduce((s, a) => s + a.totalApplicable, 0);
-      const tp = list.reduce((s, a) => s + a.totalFindings, 0);
-      const pp = list.reduce((s, a) => s + (a.totalNeedsImprovement ?? 0), 0);
-      const rate = app > 0 ? Math.round((patuh / app) * 1000) / 10 : null;
+      const list = filteredAudits.filter((a) => {
+        if (a.unitId !== u.id) return false;
+        if (a.findingEntries && a.findingEntries.length > 0) {
+          return (
+            a.findingEntries.some((e) => e.categoryId === selectedCategoryDrillId) ||
+            a.categoryId === selectedCategoryDrillId
+          );
+        }
+        return a.categoryId === selectedCategoryDrillId;
+      });
+      const temuan = list.reduce((s, a) => s + countAuditFindings(a), 0);
+      const perbaikan = list.reduce((s, a) => s + countAuditRepairs(a), 0);
       return {
         unit: u,
         audits: list.length,
-        patuh,
-        tidakPatuh: tp,
-        perluPerbaikan: pp,
-        rate,
+        temuan,
+        perbaikan,
       };
     });
   }, [activeUnits, filteredAudits, selectedCategoryDrillId]);
 
-  // Unit Chart Data (sorted by compliance descending, showing audited units first or top 12)
+  // Unit Chart Data (sorted by total audits descending, showing top 12)
   const unitChartData = useMemo(() => {
     return activeUnits
       .map((u) => {
         const list = filteredAudits.filter((a) => a.unitId === u.id);
-        const patuh = list.reduce((s, a) => s + a.totalCompliant, 0);
-        const app = list.reduce((s, a) => s + a.totalApplicable, 0);
-        const rate = app > 0 ? Math.round((patuh / app) * 1000) / 10 : 0;
         return {
           unitId: u.id,
           name: u.name,
-          kepatuhan: rate,
           audits: list.length,
-          temuan: list.reduce((s, a) => s + a.totalFindings, 0),
+          temuan: list.reduce((s, a) => s + countAuditFindings(a), 0),
         };
       })
-      .sort((a, b) => b.audits - a.audits || b.kepatuhan - a.kepatuhan)
+      .sort((a, b) => b.audits - a.audits || b.temuan - a.temuan)
       .slice(0, 12);
   }, [activeUnits, filteredAudits]);
 
   // Monthly Trend Data
   const monthlyTrend = useMemo(() => {
-    const map = new Map<string, { patuh: number; app: number; tp: number; pp: number; audits: number }>();
+    const map = new Map<string, { audits: number; temuan: number; perbaikan: number }>();
     filteredAudits.forEach((a) => {
       const ym = (a.auditDate || '').slice(0, 7);
       if (!ym) return;
-      const cur = map.get(ym) ?? { patuh: 0, app: 0, tp: 0, pp: 0, audits: 0 };
-      cur.patuh += a.totalCompliant;
-      cur.app += a.totalApplicable;
-      cur.tp += a.totalFindings;
-      cur.pp += a.totalNeedsImprovement ?? 0;
+      const cur = map.get(ym) ?? { audits: 0, temuan: 0, perbaikan: 0 };
       cur.audits += 1;
+      cur.temuan += countAuditFindings(a);
+      cur.perbaikan += countAuditRepairs(a);
       map.set(ym, cur);
     });
     return Array.from(map.entries())
@@ -238,10 +237,9 @@ export const PpiDashboardView: React.FC = () => {
         const mIdx = parseInt(ym.slice(5, 7), 10) - 1;
         return {
           month: `${MONTH_NAMES[mIdx] || ym.slice(5, 7)} ${ym.slice(2, 4)}`,
-          kepatuhan: v.app > 0 ? Math.round((v.patuh / v.app) * 1000) / 10 : 0,
-          tidakPatuh: v.tp,
-          perluPerbaikan: v.pp,
           audits: v.audits,
+          temuan: v.temuan,
+          perbaikan: v.perbaikan,
         };
       });
   }, [filteredAudits]);
@@ -275,7 +273,7 @@ export const PpiDashboardView: React.FC = () => {
                 DASHBOARD AUDIT SUPERVISI PPI
               </h1>
               <p className="text-xs sm:text-[13px] text-[#78909C] mt-1">
-                Sistem Monitoring &amp; Evaluasi Kepatuhan Pencegahan dan Pengendalian Infeksi ·{' '}
+                Sistem Monitoring &amp; Evaluasi Pencegahan dan Pengendalian Infeksi ·{' '}
                 <span className="font-semibold text-[#163B55]">{periodSubtitle}</span>
               </p>
             </div>
@@ -321,9 +319,9 @@ export const PpiDashboardView: React.FC = () => {
       </section>
 
       {/* =========================================
-          6 INTERACTIVE LIQUID GLASS KPI CARDS
+          4 INTERACTIVE LIQUID GLASS KPI CARDS
           ========================================= */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 gap-3.5">
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         {/* 1. TOTAL AUDIT */}
         <button
           type="button"
@@ -340,9 +338,7 @@ export const PpiDashboardView: React.FC = () => {
             <p className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-[#064B78]">
               {kpi.totalAudits}
             </p>
-            <p className="text-[11px] text-[#78909C] mt-1">
-              Total audit periode aktif
-            </p>
+            <p className="text-[11px] text-[#78909C] mt-1">Total audit periode aktif</p>
           </div>
         </button>
 
@@ -369,73 +365,29 @@ export const PpiDashboardView: React.FC = () => {
           </div>
         </button>
 
-        {/* 3. KEPATUHAN */}
+        {/* 3. TOTAL TEMUAN */}
         <button
           type="button"
-          onClick={() => setActivePage('monitoring')}
+          onClick={() => setActivePage('analisis_temuan')}
           className="glass-card glass-card-interactive p-4 text-left flex flex-col justify-between gap-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold tracking-wide text-[#78909C]">KEPATUHAN</span>
-            <span className="w-8 h-8 rounded-[12px] bg-[#16A36A]/14 text-[#16A36A] flex items-center justify-center">
-              <ShieldCheck className="w-4 h-4" />
-            </span>
-          </div>
-          <div>
-            <p className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-[#16A36A]">
-              {kpi.complianceRate}%
-            </p>
-            <p className="text-[11px] text-[#78909C] mt-1">
-              Target RS {target}% · {kpi.totalCompliant}/{kpi.totalApplicable} patuh
-            </p>
-          </div>
-        </button>
-
-        {/* 4. KETIDAKPATUHAN */}
-        <button
-          type="button"
-          onClick={() => navigateWithFilter('analisis_temuan', { onlyNonCompliant: true })}
-          className="glass-card glass-card-interactive p-4 text-left flex flex-col justify-between gap-3"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold tracking-wide text-[#78909C]">KETIDAKPATUHAN</span>
-            <span className="w-8 h-8 rounded-[12px] bg-[#F04452]/12 text-[#F04452] flex items-center justify-center">
-              <AlertOctagon className="w-4 h-4" />
-            </span>
-          </div>
-          <div>
-            <p className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-[#F04452]">
-              {kpi.totalNonCompliant}
-            </p>
-            <p className="text-[11px] text-[#78909C] mt-1">
-              {kpi.nonComplianceRate}% dari item berlaku
-            </p>
-          </div>
-        </button>
-
-        {/* 5. PERLU PERBAIKAN */}
-        <button
-          type="button"
-          onClick={() => navigateWithFilter('data_audit', { onlyNeedsImprovement: true })}
-          className="glass-card glass-card-interactive p-4 text-left flex flex-col justify-between gap-3"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold tracking-wide text-[#78909C]">PERLU PERBAIKAN</span>
+            <span className="text-[11px] font-bold tracking-wide text-[#78909C]">TOTAL TEMUAN</span>
             <span className="w-8 h-8 rounded-[12px] bg-[#F5A623]/15 text-[#D9820B] flex items-center justify-center">
-              <Wrench className="w-4 h-4" />
+              <AlertTriangle className="w-4 h-4" />
             </span>
           </div>
           <div>
             <p className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-[#D9820B]">
-              {kpi.totalNeedsImprovement}
+              {kpi.totalFindings}
             </p>
             <p className="text-[11px] text-[#78909C] mt-1">
-              Item perlu perbaikan unit
+              {kpi.totalRepairs} catatan perbaikan terdokumentasi
             </p>
           </div>
         </button>
 
-        {/* 6. TINDAK LANJUT (with Circular Progress) */}
+        {/* 4. TINDAK LANJUT (with Circular Progress) */}
         <button
           type="button"
           onClick={() => setActivePage('evaluasi_tl')}
@@ -461,20 +413,17 @@ export const PpiDashboardView: React.FC = () => {
           MAIN CHARTS GRID: KATEGORI (CLICKABLE) & UNIT
           ========================================= */}
       <section className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        {/* Grafik Kepatuhan per Kategori (Clickable to All Units!) */}
+        {/* Grafik Audit per Kategori */}
         <div className="glass-card p-5 flex flex-col">
           <div className="flex items-start justify-between gap-3 mb-4">
             <div>
               <h2 className="text-sm sm:text-base font-bold text-[#064B78] font-display">
-                Kepatuhan Audit per Kategori PPI
+                Audit Supervisi per Kategori PPI
               </h2>
               <p className="text-xs text-[#78909C] mt-0.5">
                 Klik batang kategori untuk melihat daftar seluruh unit pada kategori tersebut
               </p>
             </div>
-            <span className="text-xs font-mono tabular-nums font-bold text-[#159D98] whitespace-nowrap">
-              Target {target}%
-            </span>
           </div>
 
           <div className="h-[270px] w-full">
@@ -493,11 +442,10 @@ export const PpiDashboardView: React.FC = () => {
                     tickLine={false}
                   />
                   <YAxis
-                    domain={[0, 100]}
+                    allowDecimals={false}
                     tick={{ fill: '#78909C', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
-                    unit="%"
                   />
                   <Tooltip
                     contentStyle={{
@@ -508,11 +456,13 @@ export const PpiDashboardView: React.FC = () => {
                       fontSize: 12,
                       color: '#163B55',
                     }}
-                    formatter={(val) => [`${val ?? 0}%`, 'Kepatuhan']}
+                    formatter={(val, name) => [
+                      `${val ?? 0}`,
+                      name === 'audits' ? 'Jumlah Audit' : 'Total Temuan',
+                    ]}
                   />
-                  <ReferenceLine y={target} stroke="#159D98" strokeDasharray="4 4" />
                   <Bar
-                    dataKey="kepatuhan"
+                    dataKey="audits"
                     radius={[10, 10, 4, 4]}
                     maxBarSize={44}
                     cursor="pointer"
@@ -525,14 +475,7 @@ export const PpiDashboardView: React.FC = () => {
                   >
                     {categoryChartData.map((entry) => {
                       const isSelected = selectedCategoryDrillId === entry.categoryId;
-                      const fill =
-                        entry.audits === 0
-                          ? '#CBD5E1'
-                          : entry.kepatuhan >= target
-                          ? '#16A36A'
-                          : entry.kepatuhan >= 70
-                          ? '#F5A623'
-                          : '#F04452';
+                      const fill = entry.audits === 0 ? '#CBD5E1' : '#159D98';
                       return (
                         <Cell
                           key={entry.categoryId}
@@ -566,19 +509,19 @@ export const PpiDashboardView: React.FC = () => {
                       : 'bg-white/70 hover:bg-white text-[#163B55] border border-white'
                   }`}
                 >
-                  {c.name} · <span className="font-mono tabular-nums">{c.kepatuhan}%</span>
+                  {c.name} · <span className="font-mono tabular-nums">{c.audits} audit</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Grafik Kepatuhan per Unit */}
+        {/* Grafik Audit per Unit */}
         <div className="glass-card p-5 flex flex-col">
           <div className="flex items-start justify-between gap-3 mb-4">
             <div>
               <h2 className="text-sm sm:text-base font-bold text-[#064B78] font-display">
-                Kepatuhan per Unit Rumah Sakit
+                Audit per Unit Rumah Sakit
               </h2>
               <p className="text-xs text-[#78909C] mt-0.5">
                 Klik batang unit untuk membuka seluruh riwayat audit unit terkait
@@ -609,11 +552,10 @@ export const PpiDashboardView: React.FC = () => {
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(6,75,120,0.08)" horizontal={false} />
                   <XAxis
                     type="number"
-                    domain={[0, 100]}
+                    allowDecimals={false}
                     tick={{ fill: '#78909C', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
-                    unit="%"
                   />
                   <YAxis
                     type="category"
@@ -632,13 +574,12 @@ export const PpiDashboardView: React.FC = () => {
                       fontSize: 12,
                     }}
                     formatter={(val, _name, props) => [
-                      `${val ?? 0}% (${(props?.payload as { audits?: number } | undefined)?.audits ?? 0} audit)`,
-                      'Kepatuhan',
+                      `${val ?? 0} audit (${(props?.payload as { temuan?: number } | undefined)?.temuan ?? 0} temuan)`,
+                      'Supervisi',
                     ]}
                   />
-                  <ReferenceLine x={target} stroke="#159D98" strokeDasharray="4 4" />
                   <Bar
-                    dataKey="kepatuhan"
+                    dataKey="audits"
                     radius={[0, 8, 8, 0]}
                     barSize={16}
                     cursor="pointer"
@@ -648,18 +589,7 @@ export const PpiDashboardView: React.FC = () => {
                     }}
                   >
                     {unitChartData.map((u) => (
-                      <Cell
-                        key={u.unitId}
-                        fill={
-                          u.audits === 0
-                            ? '#CBD5E1'
-                            : u.kepatuhan >= target
-                            ? '#159D98'
-                            : u.kepatuhan >= 70
-                            ? '#F5A623'
-                            : '#F04452'
-                        }
-                      />
+                      <Cell key={u.unitId} fill={u.audits === 0 ? '#CBD5E1' : '#1687B8'} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -721,21 +651,11 @@ export const PpiDashboardView: React.FC = () => {
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-[#064B78] truncate">{row.unit.name}</p>
                   <p className="text-[11px] text-[#78909C] mt-0.5">
-                    {row.audits} audit · {row.tidakPatuh} TP · {row.perluPerbaikan} PP
+                    {row.audits} audit · {row.temuan} temuan
                   </p>
                 </div>
-                <span
-                  className={`font-mono tabular-nums text-xs font-extrabold shrink-0 ${
-                    row.rate === null
-                      ? 'text-[#94A3B8]'
-                      : row.rate >= target
-                      ? 'text-[#16A36A]'
-                      : row.rate >= 70
-                      ? 'text-[#D9820B]'
-                      : 'text-[#F04452]'
-                  }`}
-                >
-                  {row.rate === null ? '—' : `${row.rate}%`}
+                <span className="font-mono tabular-nums text-xs font-extrabold shrink-0 text-[#159D98]">
+                  {row.audits}×
                 </span>
               </button>
             ))}
@@ -747,15 +667,15 @@ export const PpiDashboardView: React.FC = () => {
           BOTTOM ROW: MONTHLY TREND & RECENT AUDITS
           ========================================= */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        {/* Tren Kepatuhan Bulanan */}
+        {/* Tren Audit & Temuan Bulanan */}
         <div className="glass-card p-5 xl:col-span-7">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
               <h2 className="text-sm sm:text-base font-bold text-[#064B78] font-display">
-                Tren Kepatuhan Bulanan
+                Tren Audit &amp; Temuan Bulanan
               </h2>
               <p className="text-xs text-[#78909C]">
-                Persentase patuh vs jumlah ketidakpatuhan &amp; perlu perbaikan
+                Jumlah audit supervisi, total temuan lapangan, dan catatan perbaikan per bulan
               </p>
             </div>
           </div>
@@ -779,7 +699,7 @@ export const PpiDashboardView: React.FC = () => {
                 <LineChart data={monthlyTrend} margin={{ top: 10, right: 16, left: -12, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(6,75,120,0.08)" />
                   <XAxis dataKey="month" tick={{ fill: '#163B55', fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fill: '#78909C', fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fill: '#78909C', fontSize: 11 }} axisLine={false} tickLine={false} />
                   <Tooltip
                     contentStyle={{
                       background: 'rgba(255,255,255,0.94)',
@@ -791,27 +711,27 @@ export const PpiDashboardView: React.FC = () => {
                   <Legend wrapperStyle={{ fontSize: 11 }} />
                   <Line
                     type="monotone"
-                    dataKey="kepatuhan"
-                    name="Kepatuhan (%)"
-                    stroke="#16A36A"
+                    dataKey="audits"
+                    name="Jumlah Audit"
+                    stroke="#064B78"
                     strokeWidth={2.6}
-                    dot={{ r: 4, fill: '#16A36A' }}
+                    dot={{ r: 4, fill: '#064B78' }}
                   />
                   <Line
                     type="monotone"
-                    dataKey="tidakPatuh"
-                    name="Tidak Patuh"
-                    stroke="#F04452"
-                    strokeWidth={2}
-                    dot={{ r: 3.5, fill: '#F04452' }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="perluPerbaikan"
-                    name="Perlu Perbaikan"
+                    dataKey="temuan"
+                    name="Total Temuan"
                     stroke="#F5A623"
-                    strokeWidth={2}
+                    strokeWidth={2.2}
                     dot={{ r: 3.5, fill: '#F5A623' }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="perbaikan"
+                    name="Catatan Perbaikan"
+                    stroke="#159D98"
+                    strokeWidth={2}
+                    dot={{ r: 3.5, fill: '#159D98' }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -847,37 +767,32 @@ export const PpiDashboardView: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-2">
-              {filteredAudits.slice(0, 5).map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => navigateWithFilter('data_audit', { search: a.auditNumber })}
-                  className="w-full text-left rounded-[16px] bg-white/68 hover:bg-white border border-white/90 px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#064B78] truncate">
-                      {a.unitName} · {a.categoryName}
-                    </p>
-                    <p className="text-[11px] text-[#78909C] truncate mt-0.5">
-                      <span className="font-mono">{a.auditNumber}</span> · {a.auditDate} · {a.auditorName}
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p
-                      className={`text-xs font-extrabold font-mono tabular-nums ${
-                        a.complianceRate >= target
-                          ? 'text-[#16A36A]'
-                          : a.complianceRate >= 70
-                          ? 'text-[#D9820B]'
-                          : 'text-[#F04452]'
-                      }`}
-                    >
-                      {a.complianceRate}%
-                    </p>
-                    <p className="text-[10.5px] text-[#78909C]">{a.followUpStatus}</p>
-                  </div>
-                </button>
-              ))}
+              {filteredAudits.slice(0, 5).map((a) => {
+                const findingCount = countAuditFindings(a);
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => navigateWithFilter('data_audit', { search: a.auditNumber })}
+                    className="w-full text-left rounded-[16px] bg-white/68 hover:bg-white border border-white/90 px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#064B78] truncate">
+                        {a.unitName} · {a.categoryName}
+                      </p>
+                      <p className="text-[11px] text-[#78909C] truncate mt-0.5">
+                        <span className="font-mono">{a.auditNumber}</span> · {a.auditDate} · {a.auditorName}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-xs font-extrabold font-mono tabular-nums text-[#064B78]">
+                        {findingCount} temuan
+                      </p>
+                      <p className="text-[10.5px] text-[#159D98] font-semibold">{a.followUpStatus}</p>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

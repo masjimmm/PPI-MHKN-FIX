@@ -14,42 +14,30 @@ const GUIDE_SECTIONS: GuideSection[] = [
     title: '1. Cara Input Audit Supervisi PPI',
     summary: 'Langkah pencatatan audit supervisi lapangan secara real-time oleh IPCN / Auditor.',
     points: [
-      'Buka menu Input Audit Supervisi pada floating sidebar kiri.',
-      'Pilih Tanggal, Waktu, Shift Dinas (Pagi/Siang/Malam), Unit yang Diaudit, dan Kategori Audit (Hand Hygiene, APD, 5R, Lingkungan, Sarana & Prasarana PPI).',
-      'Checklist akan tampil otomatis sesuai kategori. Setiap item wajib dinilai manual — sistem tidak otomatis mengisi "Patuh".',
-      'Tambahkan catatan, detail temuan, rekomendasi, foto lapangan, dan Dokumentasi Perbaikan bila tersedia.',
-      'Anda dapat menyimpan sebagai Draft jika belum selesai, atau klik Submit Audit Final setelah kedua tanda tangan digital dibubuhkan.',
-    ],
-  },
-  {
-    id: 'rumus-kepatuhan',
-    title: '2. Rumus Perhitungan Kepatuhan & 4 Status Penilaian',
-    summary: 'Transparansi metode perhitungan persentase kepatuhan standar Komite PPI.',
-    points: [
-      'Patuh (#16A36A): Indikator terpenuhi sepenuhnya sesuai standar PPI.',
-      'Tidak Patuh (#F04452): Indikator tidak terpenuhi dan dicatat sebagai temuan ketidakpatuhan.',
-      'Perlu Perbaikan (#F5A623): Indikator terpenuhi sebagian dan membutuhkan perbaikan segera.',
-      'Tidak Berlaku (#94A3B8): Indikator tidak relevan pada kondisi unit saat audit dan otomatis dikeluarkan dari pembagi.',
-      'Rumus Resmi: Persentase Kepatuhan = (Jumlah Item Patuh ÷ Total Item yang Berlaku) × 100%.',
+      'Buka menu Input Audit Supervisi pada sidebar (atau tab Input pada menu bawah di HP).',
+      'Lengkapi Informasi Umum Audit: Tanggal, Waktu, Shift Dinas (Pagi/Siang/Malam), Unit yang Diaudit, dan Nama Petugas / PIC Unit.',
+      'Isi 5 hingga 10 bagian pasangan Temuan & Dokumentasi Perbaikan: tuliskan Ringkasan Temuan Audit, pilih Kategori, tuliskan Rekomendasi Perbaikan, unggah Foto Temuan, serta tambahkan Catatan & Foto Bukti Perbaikan jika sudah ditindaklanjuti.',
+      'Anda dapat menambah beberapa baris pada setiap kolom dengan tombol "+ Tambah" maupun menambah jumlah bagian hingga maksimal 10 bagian.',
+      'Simpan sebagai Draft jika belum selesai, atau klik Submit Audit Final setelah kedua tanda tangan digital dibubuhkan.',
     ],
   },
   {
     id: 'tanda-tangan',
-    title: '3. Sistem Tanda Tangan Digital (PNG)',
-    summary: 'Pengesahan elektronik Auditor/IPCN dan Penanggung Jawab Unit langsung dari browser atau tablet.',
+    title: '2. Sistem Tanda Tangan Digital (PNG)',
+    summary: 'Pengesahan elektronik Auditor/IPCN dan Penanggung Jawab Unit langsung dari browser atau HP.',
     points: [
       'Tersedia 2 kolom tanda tangan HTML Canvas: Auditor / IPCN dan Penanggung Jawab Unit.',
-      'Lengkapi Nama Lengkap, Jabatan, dan Unit penandatangan, lalu bubuhkan tanda tangan menggunakan mouse, touchscreen, atau stylus.',
+      'Lengkapi Nama Lengkap, Jabatan, dan Unit penandatangan, lalu bubuhkan tanda tangan menggunakan mouse, layar sentuh, atau stylus.',
       'Klik "Simpan Tanda Tangan" untuk mengonversi gambar ke PNG yang terhubung dengan ID Audit.',
       'Tanda tangan akan tampil kembali pada Modal Detail Audit dan tersemat otomatis saat mengekspor laporan PDF.',
     ],
   },
   {
     id: 'tindak-lanjut',
-    title: '4. Alur Evaluasi, Tindak Lanjut & Verifikasi IPCN',
+    title: '3. Alur Evaluasi, Tindak Lanjut & Verifikasi IPCN',
     summary: 'Siklus perbaikan temuan hingga verifikasi penutupan oleh IPCN.',
     points: [
-      'Audit dengan item Tidak Patuh atau Perlu Perbaikan otomatis berstatus "Belum Ditindaklanjuti".',
+      'Audit yang memiliki temuan lapangan otomatis berstatus "Belum Ditindaklanjuti".',
       'Unit atau Auditor memperbarui progres ke "Dalam Proses" / "Menunggu Verifikasi" lengkap dengan PIC, target tanggal, dan unggah foto bukti perbaikan.',
       'Sistem menandai otomatis tindak lanjut yang telah melewati tanggal target penyelesaian.',
       'Admin / IPCN melakukan Verifikasi IPCN untuk menyetujui status menjadi "Selesai" atau mengembalikan perbaikan jika belum sesuai standar.',
@@ -57,24 +45,24 @@ const GUIDE_SECTIONS: GuideSection[] = [
   },
   {
     id: 'rbac-roles',
-    title: '5. Hak Akses 4 Role Pengguna (RBAC)',
+    title: '4. Hak Akses 4 Role Pengguna (RBAC)',
     summary: 'Pembagian kewenangan sesuai struktur organisasi Komite PPI Mayapada Hospital Kuningan.',
     points: [
       'Super Admin: Akses penuh seluruh modul, manajemen pengguna termasuk Super Admin, master data, pengaturan, Google Sheets, dan Audit Log.',
-      'Admin / IPCN: Melakukan audit, memvalidasi & memverifikasi tindak lanjut, mengelola unit/kategori/checklist/pengguna non-Super Admin, dan melihat seluruh laporan.',
-      'Auditor: Melakukan input audit supervisi, mengisi checklist & tanda tangan digital, mengedit audit miliknya sendiri, serta memperbarui progres tindak lanjut.',
-      'Viewer (Manajemen): Akses baca-saja (read-only) untuk Dashboard, Data Audit, Rekapitulasi, Monitoring, Analisis Temuan, dan Laporan PDF/Excel.',
+      'Admin / IPCN: Melakukan audit, memvalidasi & memverifikasi tindak lanjut, mengelola unit/kategori/pengguna non-Super Admin, dan melihat seluruh laporan.',
+      'Auditor: Melakukan input audit supervisi, mengunggah dokumentasi & tanda tangan digital, mengedit audit miliknya sendiri, serta memperbarui progres tindak lanjut.',
+      'Viewer (Manajemen): Akses baca-saja (read-only) untuk Dashboard, Data Audit, Rekapitulasi, Monitoring Audit, Analisis Temuan, dan Laporan PDF/Excel.',
     ],
   },
   {
     id: 'google-sheets',
-    title: '6. Integrasi Google Sheets & Google Apps Script',
-    summary: 'Menghubungkan dashboard ke database spreadsheet 9-sheet secara aman.',
+    title: '5. Integrasi Google Sheets & Google Apps Script',
+    summary: 'Menghubungkan dashboard ke database spreadsheet secara aman dan permanen.',
     points: [
       'Buka menu Admin & Pengaturan → tab Google Sheets & GAS lalu klik "Unduh Paket Google Apps Script (.zip)".',
       'Buat Google Spreadsheet baru, buka Extensions → Apps Script, dan salin Code.gs, Index.html, Style.html, dan JavaScript.html.',
       'Deploy sebagai Web App (Execute as: Me, Who has access: Anyone) lalu salin URL https://script.google.com/macros/s/.../exec ke kolom konfigurasi.',
-      'Klik "Simpan URL", lalu klik "Inisialisasi 9 Sheet" (USERS, UNITS, CATEGORIES, CHECKLIST, AUDIT_HEADER, AUDIT_DETAIL, SIGNATURE, FOLLOW_UP, AUDIT_LOG) dan "Sinkronkan Sekarang".',
+      'Klik "Simpan URL", lalu klik "Inisialisasi Sheet" dan "Sinkronkan Sekarang".',
     ],
   },
 ];
@@ -94,7 +82,7 @@ export const PpiPanduanView: React.FC = () => {
             Panduan Penggunaan Dashboard Audit Supervisi PPI
           </h1>
           <p className="text-xs text-[#78909C] mt-0.5">
-            Referensi cepat alur supervisi, formula kepatuhan, tanda tangan digital, dan integrasi Google Sheets.
+            Referensi cepat alur supervisi, dokumentasi temuan &amp; perbaikan, tanda tangan digital, dan integrasi Google Sheets.
           </p>
         </div>
       </section>

@@ -31,7 +31,6 @@ export const PpiUnitManagementView: React.FC = () => {
 
   const canManage = isAdminRole(currentUser?.role);
   const units = state?.units ?? [];
-  const target = state?.settings.complianceTarget ?? 85;
 
   const enrichedUnits = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -45,13 +44,10 @@ export const PpiUnitManagementView: React.FC = () => {
       })
       .map((u) => {
         const list = filteredAudits.filter((a) => a.unitId === u.id);
-        const patuh = list.reduce((s, a) => s + a.totalCompliant, 0);
-        const app = list.reduce((s, a) => s + a.totalApplicable, 0);
         const lastAudit = list[0]?.auditDate || '-';
         return {
           unit: u,
           totalAudits: list.length,
-          compliance: app > 0 ? Math.round((patuh / app) * 1000) / 10 : null,
           lastAudit,
         };
       });
@@ -158,7 +154,7 @@ export const PpiUnitManagementView: React.FC = () => {
       </section>
 
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        {enrichedUnits.map(({ unit, totalAudits, compliance, lastAudit }) => (
+        {enrichedUnits.map(({ unit, totalAudits, lastAudit }) => (
           <div
             key={unit.id}
             className={`glass-card p-4 flex flex-col justify-between gap-3 ${!unit.active ? 'opacity-60' : ''}`}
@@ -174,20 +170,10 @@ export const PpiUnitManagementView: React.FC = () => {
                 </p>
               </div>
               <div className="text-right shrink-0">
-                <p
-                  className={`text-lg font-extrabold font-mono tabular-nums ${
-                    compliance === null
-                      ? 'text-[#94A3B8]'
-                      : compliance >= target
-                      ? 'text-[#16A36A]'
-                      : compliance >= 70
-                      ? 'text-[#D9820B]'
-                      : 'text-[#F04452]'
-                  }`}
-                >
-                  {compliance === null ? '—' : `${compliance}%`}
+                <p className="text-lg font-extrabold font-mono tabular-nums text-[#064B78]">
+                  {totalAudits}
                 </p>
-                <p className="text-[10.5px] text-[#78909C]">{totalAudits} audit</p>
+                <p className="text-[10.5px] text-[#78909C]">audit</p>
               </div>
             </div>
 

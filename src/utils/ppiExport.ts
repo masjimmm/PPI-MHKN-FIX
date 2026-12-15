@@ -8,9 +8,24 @@ export type ExecutiveReportType =
   | 'monthly'
   | 'unit'
   | 'category'
-  | 'compliance'
-  | 'noncompliance'
   | 'followup';
+
+function countAuditFindings(a: AuditRecord): number {
+  if (a.findingEntries && a.findingEntries.length > 0) {
+    const sum = a.findingEntries.reduce((acc, e) => acc + e.findings.length, 0);
+    return sum > 0 ? sum : a.findingEntries.length;
+  }
+  if (a.findingsList && a.findingsList.length > 0) return a.findingsList.length;
+  return a.totalFindings;
+}
+
+function countAuditRepairs(a: AuditRecord): number {
+  if (a.findingEntries && a.findingEntries.length > 0) {
+    return a.findingEntries.reduce((acc, e) => acc + e.repairNotes.length, 0);
+  }
+  if (a.repairNotesList && a.repairNotesList.length > 0) return a.repairNotesList.length;
+  return a.totalNeedsImprovement ?? 0;
+}
 
 function drawPdfHeader(
   doc: jsPDF,
@@ -66,10 +81,10 @@ export function exportAuditDetailPdf(audit: AuditRecord, settings: AppSettings) 
       ['Auditor / IPCN', audit.auditorName, 'Petugas / PIC Unit', audit.auditedStaffName || '-'],
       ['Shift & Status', `${audit.shift || 'Pagi'} · ${audit.status}`, 'Status Tindak Lanjut', audit.followUpStatus],
       [
-        'Tingkat Kepatuhan',
-        `${audit.complianceRate}% (${audit.totalCompliant}/${audit.totalApplicable} Patuh)`,
-        'Temuan / Perbaikan',
-        `${audit.totalFindings} Tidak Patuh · ${audit.totalNeedsImprovement ?? 0} Perlu Perbaikan`,
+        'Total Temuan',
+        `${countAuditFindings(audit)} temuan`,
+        'Catatan Perbaikan',
+        `${countAuditRepairs(audit)} catatan`,
       ],
     ],
   });
@@ -89,7 +104,7 @@ export function exportAuditDetailPdf(audit: AuditRecord, settings: AppSettings) 
       body: audit.details.map((d, idx) => [
         String(idx + 1),
         d.question,
-        d.answer || '-',
+        d.answer === 'Patuh' ? 'Sesuai' : d.answer === 'Tidak Patuh' ? 'Temuan' : d.answer || '-',
         [d.note, d.finding, d.recommendation ? `Rek: ${d.recommendation}` : ''].filter(Boolean).join(' · ') || '-',
       ]),
       headStyles: { fillColor: [6, 75, 120], textColor: [255, 255, 255] },
@@ -210,11 +225,9 @@ export function exportAuditsTablePdf(
         'Unit',
         'Kategori',
         'Auditor',
-        'Item',
-        'Patuh',
-        'Tidak Patuh',
+        'Temuan',
         'Perbaikan',
-        'Kepatuhan',
+        'Status Audit',
         'Status TL',
       ],
     ],
@@ -224,11 +237,9 @@ export function exportAuditsTablePdf(
       a.unitName,
       a.categoryName,
       a.auditorName,
-      String(a.totalApplicable),
-      String(a.totalCompliant),
-      String(a.totalFindings),
-      String(a.totalNeedsImprovement ?? 0),
-      `${a.complianceRate}%`,
+      String(countAuditFindings(a)),
+      String(countAuditRepairs(a)),
+      a.status,
       a.followUpStatus,
     ]),
     headStyles: { fillColor: [21, 157, 152], textColor: [255, 255, 255] },
@@ -248,24 +259,21 @@ export function exportExecutiveReportPdf(
 
   const titles: Record<ExecutiveReportType, string> = {
     monthly: 'Laporan Audit Supervisi PPI Bulanan',
-    unit: 'Laporan Kepatuhan PPI per Unit Rumah Sakit',
-    category: 'Laporan Kepatuhan PPI per Kategori Audit',
-    compliance: 'Laporan Kepatuhan & Pencapaian Target PPI',
-    noncompliance: 'Laporan Temuan Ketidakpatuhan & Perlu Perbaikan',
+    unit: 'Laporan Audit PPI per Unit Rumah Sakit',
+    category: 'Laporan Audit PPI per Kategori Audit',
     followup: 'Laporan Evaluasi & Tindak Lanjut Audit PPI',
   };
 
-  const totalCompliant = audits.reduce((s, a) => s + a.totalCompliant, 0);
-  const totalApplicable = audits.reduce((s, a) => s + a.totalApplicable, 0);
-  const totalNonComp = audits.reduce((s, a) => s + a.totalFindings, 0);
-  const totalNeeds = audits.reduce((s, a) => s + (a.totalNeedsImprovement ?? 0), 0);
-  const overallRate = totalApplicable > 0 ? Math.round((totalCompliant / totalApplicable) * 1000) / 10 : 0;
+  const totalFindings = audits.reduce((s, a) => s + countAuditFindings(a), 0);
+  const totalRepairs = audits.reduce((s, a) => s + countAuditRepairs(a), 0);
+  const totalDone = audits.filter((a) => a.followUpStatus === 'Selesai').length;
+  const totalPending = audits.length - totalDone;
 
   drawPdfHeader(
     doc,
     `MAYAPADA HOSPITAL KUNINGAN — ${titles[reportType].toUpperCase()}`,
-    `${settings.hospitalName} · ${periodLabel} · Target Kepatuhan: ${settings.complianceTarget}%`,
-    `Kepatuhan Keseluruhan: ${overallRate}%`,
+    `${settings.hospitalName} · ${periodLabel}`,
+    `Total Audit: ${audits.length}`,
     `Dicetak: ${new Date().toLocaleString('id-ID')}`
   );
 
@@ -273,15 +281,14 @@ export function exportExecutiveReportPdf(
   autoTable(doc, {
     startY: 32,
     theme: 'grid',
-    head: [['Total Audit', 'Item Berlaku', 'Patuh', 'Tidak Patuh', 'Perlu Perbaikan', 'Kepatuhan (%)']],
+    head: [['Total Audit', 'Total Temuan', 'Catatan Perbaikan', 'TL Selesai', 'TL Dalam Proses']],
     body: [
       [
         String(audits.length),
-        String(totalApplicable),
-        String(totalCompliant),
-        String(totalNonComp),
-        String(totalNeeds),
-        `${overallRate}%`,
+        String(totalFindings),
+        String(totalRepairs),
+        String(totalDone),
+        String(totalPending),
       ],
     ],
     headStyles: { fillColor: [6, 75, 120], textColor: [255, 255, 255] },
@@ -291,79 +298,48 @@ export function exportExecutiveReportPdf(
   const startY = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 52) + 6;
 
   if (reportType === 'unit') {
-    const map = new Map<string, { audits: number; patuh: number; app: number; tp: number; pp: number; done: number }>();
+    const map = new Map<string, { audits: number; temuan: number; perbaikan: number; done: number }>();
     audits.forEach((a) => {
-      const cur = map.get(a.unitName) ?? { audits: 0, patuh: 0, app: 0, tp: 0, pp: 0, done: 0 };
+      const cur = map.get(a.unitName) ?? { audits: 0, temuan: 0, perbaikan: 0, done: 0 };
       cur.audits += 1;
-      cur.patuh += a.totalCompliant;
-      cur.app += a.totalApplicable;
-      cur.tp += a.totalFindings;
-      cur.pp += a.totalNeedsImprovement ?? 0;
+      cur.temuan += countAuditFindings(a);
+      cur.perbaikan += countAuditRepairs(a);
       if (a.followUpStatus === 'Selesai') cur.done += 1;
       map.set(a.unitName, cur);
     });
     autoTable(doc, {
       startY,
-      head: [['Unit', 'Jml Audit', 'Patuh', 'Tidak Patuh', 'Perlu Perbaikan', 'Kepatuhan', 'TL Selesai']],
+      head: [['Unit', 'Jml Audit', 'Total Temuan', 'Catatan Perbaikan', 'TL Selesai']],
       body: Array.from(map.entries()).map(([unit, v]) => [
         unit,
         String(v.audits),
-        String(v.patuh),
-        String(v.tp),
-        String(v.pp),
-        `${v.app > 0 ? Math.round((v.patuh / v.app) * 1000) / 10 : 0}%`,
+        String(v.temuan),
+        String(v.perbaikan),
         `${v.done}/${v.audits}`,
       ]),
       headStyles: { fillColor: [21, 157, 152], textColor: [255, 255, 255] },
       styles: { fontSize: 8.5, cellPadding: 2.4 },
     });
   } else if (reportType === 'category') {
-    const map = new Map<string, { audits: number; patuh: number; app: number; tp: number; pp: number }>();
+    const map = new Map<string, { audits: number; temuan: number; perbaikan: number }>();
     audits.forEach((a) => {
-      const cur = map.get(a.categoryName) ?? { audits: 0, patuh: 0, app: 0, tp: 0, pp: 0 };
+      const cur = map.get(a.categoryName) ?? { audits: 0, temuan: 0, perbaikan: 0 };
       cur.audits += 1;
-      cur.patuh += a.totalCompliant;
-      cur.app += a.totalApplicable;
-      cur.tp += a.totalFindings;
-      cur.pp += a.totalNeedsImprovement ?? 0;
+      cur.temuan += countAuditFindings(a);
+      cur.perbaikan += countAuditRepairs(a);
       map.set(a.categoryName, cur);
     });
     autoTable(doc, {
       startY,
-      head: [['Kategori Audit', 'Jml Audit', 'Item Berlaku', 'Patuh', 'Tidak Patuh', 'Perlu Perbaikan', 'Kepatuhan']],
+      head: [['Kategori Audit', 'Jml Audit', 'Total Temuan', 'Catatan Perbaikan']],
       body: Array.from(map.entries()).map(([cat, v]) => [
         cat,
         String(v.audits),
-        String(v.app),
-        String(v.patuh),
-        String(v.tp),
-        String(v.pp),
-        `${v.app > 0 ? Math.round((v.patuh / v.app) * 1000) / 10 : 0}%`,
+        String(v.temuan),
+        String(v.perbaikan),
       ]),
       headStyles: { fillColor: [21, 157, 152], textColor: [255, 255, 255] },
       styles: { fontSize: 8.5, cellPadding: 2.4 },
-    });
-  } else if (reportType === 'noncompliance') {
-    const issueRows = audits.flatMap((a) =>
-      a.details
-        .filter((d) => d.answer === 'Tidak Patuh' || d.answer === 'Perlu Perbaikan')
-        .map((d) => [
-          a.auditNumber,
-          a.auditDate,
-          a.unitName,
-          a.categoryName,
-          d.question,
-          d.answer,
-          d.finding || d.note || a.findingsSummary || '-',
-          d.recommendation || a.recommendation || '-',
-        ])
-    );
-    autoTable(doc, {
-      startY,
-      head: [['ID Audit', 'Tanggal', 'Unit', 'Kategori', 'Item Temuan', 'Status', 'Catatan Temuan', 'Rekomendasi']],
-      body: issueRows.length > 0 ? issueRows : [['-', '-', '-', '-', 'Tidak ada temuan ketidakpatuhan pada periode ini', '-', '-', '-']],
-      headStyles: { fillColor: [240, 68, 82], textColor: [255, 255, 255] },
-      styles: { fontSize: 8, cellPadding: 2.2 },
     });
   } else if (reportType === 'followup') {
     autoTable(doc, {
@@ -374,7 +350,7 @@ export function exportExecutiveReportPdf(
         a.auditDate,
         a.unitName,
         a.categoryName,
-        `${a.totalFindings} TP / ${a.totalNeedsImprovement ?? 0} PP`,
+        `${countAuditFindings(a)} temuan`,
         a.followUp?.picName || a.auditedStaffName,
         a.followUp?.targetDate || '-',
         a.followUpStatus,
@@ -384,21 +360,20 @@ export function exportExecutiveReportPdf(
       styles: { fontSize: 8.2, cellPadding: 2.3 },
     });
   } else {
-    // monthly & compliance
+    // monthly
     autoTable(doc, {
       startY,
-      head: [['ID Audit', 'Tanggal', 'Unit', 'Kategori', 'Auditor', 'Patuh', 'Tidak Patuh', 'Perbaikan', 'Kepatuhan', 'Target']],
+      head: [['ID Audit', 'Tanggal', 'Unit', 'Kategori', 'Auditor', 'Temuan', 'Perbaikan', 'Status Audit', 'Status TL']],
       body: audits.map((a) => [
         a.auditNumber,
         a.auditDate,
         a.unitName,
         a.categoryName,
         a.auditorName,
-        String(a.totalCompliant),
-        String(a.totalFindings),
-        String(a.totalNeedsImprovement ?? 0),
-        `${a.complianceRate}%`,
-        a.complianceRate >= settings.complianceTarget ? 'Tercapai' : 'Di Bawah Target',
+        String(countAuditFindings(a)),
+        String(countAuditRepairs(a)),
+        a.status,
+        a.followUpStatus,
       ]),
       headStyles: { fillColor: [21, 157, 152], textColor: [255, 255, 255] },
       styles: { fontSize: 8.2, cellPadding: 2.3 },
@@ -419,11 +394,8 @@ export function exportAuditsExcel(audits: AuditRecord[], fileName = 'Data_Audit_
     'Auditor / IPCN': a.auditorName,
     'Petugas / PIC Unit': a.auditedStaffName,
     'Status Audit': a.status,
-    'Item Berlaku': a.totalApplicable,
-    'Patuh': a.totalCompliant,
-    'Tidak Patuh': a.totalFindings,
-    'Perlu Perbaikan': a.totalNeedsImprovement ?? 0,
-    'Kepatuhan (%)': a.complianceRate,
+    'Total Temuan': countAuditFindings(a),
+    'Catatan Perbaikan': countAuditRepairs(a),
     'Status Tindak Lanjut': a.followUpStatus,
     'Target Penyelesaian': a.followUp?.targetDate || '',
     'Verifikasi IPCN': a.followUp?.verifiedBy || '',
@@ -431,23 +403,34 @@ export function exportAuditsExcel(audits: AuditRecord[], fileName = 'Data_Audit_
     'Rekomendasi': a.recommendation,
   }));
 
-  const detailRows = audits.flatMap((a) =>
-    a.details.map((d) => ({
+  const detailRows = audits.flatMap((a) => {
+    if (a.findingEntries && a.findingEntries.length > 0) {
+      return a.findingEntries.map((entry, idx) => ({
+        'ID Audit': a.auditNumber,
+        'Tanggal': a.auditDate,
+        'Unit': a.unitName,
+        'Bagian': `Bagian ${idx + 1}`,
+        'Kategori': entry.categoryName,
+        'Ringkasan Temuan': entry.findings.join('; '),
+        'Rekomendasi Perbaikan': entry.recommendations.join('; '),
+        'Catatan Perbaikan': entry.repairNotes.join('; '),
+      }));
+    }
+    return a.details.map((d) => ({
       'ID Audit': a.auditNumber,
       'Tanggal': a.auditDate,
       'Unit': a.unitName,
+      'Bagian': '-',
       'Kategori': a.categoryName,
-      'Pertanyaan Checklist': d.question,
-      'Status': d.answer || '-',
-      'Catatan': d.note,
-      'Temuan': d.finding || '',
-      'Rekomendasi': d.recommendation || '',
-    }))
-  );
+      'Ringkasan Temuan': d.finding || d.question,
+      'Rekomendasi Perbaikan': d.recommendation || '',
+      'Catatan Perbaikan': d.note || '',
+    }));
+  });
 
   const wb = XLSX.utils.book_new();
   const ws1 = XLSX.utils.json_to_sheet(auditRows.length > 0 ? auditRows : [{ Info: 'Belum ada data audit' }]);
-  const ws2 = XLSX.utils.json_to_sheet(detailRows.length > 0 ? detailRows : [{ Info: 'Belum ada detail checklist' }]);
+  const ws2 = XLSX.utils.json_to_sheet(detailRows.length > 0 ? detailRows : [{ Info: 'Belum ada rincian temuan' }]);
   XLSX.utils.book_append_sheet(wb, ws1, 'AUDIT_HEADER');
   XLSX.utils.book_append_sheet(wb, ws2, 'AUDIT_DETAIL');
   XLSX.writeFile(wb, fileName);
@@ -458,31 +441,31 @@ export function exportRecapPdf(
     unitName: string;
     totalAudits: number;
     totalFindings: number;
+    totalNeeds?: number;
     resolvedFindings: number;
     pendingFindings: number;
-    avgCompliance: number;
   }>,
   settings: AppSettings
 ) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   drawPdfHeader(
     doc,
-    'REKAPITULASI KEPATUHAN AUDIT SUPERVISI PPI',
+    'REKAPITULASI AUDIT SUPERVISI PPI',
     `${settings.hospitalName} · ${settings.auditPeriodLabel}`,
-    `Target: ${settings.complianceTarget}%`,
+    `Total Unit: ${unitSummary.length}`,
     `Dicetak: ${new Date().toLocaleDateString('id-ID')}`
   );
 
   autoTable(doc, {
     startY: 34,
-    head: [['Unit Rumah Sakit', 'Jml Audit', 'Total Temuan', 'Selesai', 'Belum Selesai', 'Kepatuhan (%)']],
+    head: [['Unit Rumah Sakit', 'Jml Audit', 'Total Temuan', 'Catatan Perbaikan', 'TL Selesai', 'Belum Selesai']],
     body: unitSummary.map((r) => [
       r.unitName,
       String(r.totalAudits),
       String(r.totalFindings),
+      String(r.totalNeeds ?? 0),
       String(r.resolvedFindings),
       String(r.pendingFindings),
-      `${r.avgCompliance}%`,
     ]),
     headStyles: { fillColor: [6, 75, 120], textColor: [255, 255, 255] },
     styles: { fontSize: 8.8, cellPadding: 2.8 },
