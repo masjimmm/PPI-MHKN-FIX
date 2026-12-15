@@ -1,0 +1,349 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL PRIMITIVES
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email in ['jimmyjuan0305@gmail.com', 'tristaandinii@gmail.com'] ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidBoundedStringList(data, field, maxItems) {
+      return !(field in data) || (
+        data[field] is list &&
+        data[field].size() <= maxItems &&
+        (data[field].size() == 0 || (data[field][0] is string && data[field][0].size() <= 1000))
+      );
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS (ANTI-UPDATE-GAP)
+    // =========================================================================
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        isValidString(data.email, 3, 120) &&
+        data.role in ['super_admin', 'admin'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAuditRecord(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'auditNumber', 'auditDate', 'auditorId', 'auditorName',
+          'unitId', 'unitName', 'categoryId', 'categoryName', 'status',
+          'findingsSummary', 'recommendation', 'totalApplicable', 'totalCompliant',
+          'totalFindings', 'totalNeedsImprovement', 'complianceRate', 'followUpStatus',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'auditNumber', 'auditDate', 'auditTime', 'shift',
+          'auditorId', 'auditorName', 'unitId', 'unitName', 'auditedStaffName',
+          'categoryId', 'categoryName', 'status', 'notes',
+          'findingsList', 'findingsSummary', 'recommendationsList', 'recommendation',
+          'repairNotesList', 'repairNotes',
+          'photoDataUrl', 'photoCaption', 'repairPhotoDataUrl', 'repairPhotoCaption',
+          'totalApplicable', 'totalCompliant', 'totalFindings', 'totalNeedsImprovement',
+          'complianceRate', 'followUpStatus', 'createdAtIso', 'updatedAtIso',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerUid) &&
+        isValidString(data.auditNumber, 1, 64) &&
+        isValidString(data.auditDate, 8, 20) &&
+        isValidOptionalString(data, 'auditTime', 10) &&
+        (!('shift' in data) || data.shift in ['Pagi', 'Siang', 'Malam']) &&
+        isValidString(data.auditorId, 1, 128) &&
+        isValidString(data.auditorName, 1, 120) &&
+        isValidString(data.unitId, 1, 64) &&
+        isValidString(data.unitName, 1, 120) &&
+        isValidOptionalString(data, 'auditedStaffName', 120) &&
+        isValidString(data.categoryId, 1, 64) &&
+        isValidString(data.categoryName, 1, 120) &&
+        data.status in ['Draft', 'Terkirim'] &&
+        isValidOptionalString(data, 'notes', 1500) &&
+        isValidBoundedStringList(data, 'findingsList', 10) &&
+        isValidString(data.findingsSummary, 0, 5000) &&
+        isValidBoundedStringList(data, 'recommendationsList', 10) &&
+        isValidString(data.recommendation, 0, 5000) &&
+        isValidBoundedStringList(data, 'repairNotesList', 10) &&
+        isValidOptionalString(data, 'repairNotes', 5000) &&
+        isValidOptionalString(data, 'photoDataUrl', 350000) &&
+        isValidOptionalString(data, 'photoCaption', 200) &&
+        isValidOptionalString(data, 'repairPhotoDataUrl', 350000) &&
+        isValidOptionalString(data, 'repairPhotoCaption', 200) &&
+        data.totalApplicable is number && data.totalApplicable >= 0 && data.totalApplicable <= 500 &&
+        data.totalCompliant is number && data.totalCompliant >= 0 && data.totalCompliant <= 500 &&
+        data.totalFindings is number && data.totalFindings >= 0 && data.totalFindings <= 500 &&
+        data.totalNeedsImprovement is number && data.totalNeedsImprovement >= 0 && data.totalNeedsImprovement <= 500 &&
+        data.complianceRate is number && data.complianceRate >= 0 && data.complianceRate <= 100 &&
+        data.followUpStatus in ['Belum Ditindaklanjuti', 'Dalam Proses', 'Menunggu Verifikasi', 'Selesai'] &&
+        isValidOptionalString(data, 'createdAtIso', 40) &&
+        isValidOptionalString(data, 'updatedAtIso', 40) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSavedDocument(data) {
+      return data.keys().hasAll([
+          'doc_id', 'ownerUid', 'doc_number', 'doc_title', 'category',
+          'unit_owner', 'uploaded_by', 'file_format', 'validation_status',
+          'drive_url', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'doc_id', 'ownerUid', 'doc_number', 'doc_title', 'category',
+          'unit_owner', 'uploaded_by', 'updated_at', 'file_format',
+          'validation_status', 'drive_url', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.doc_id) &&
+        isValidId(data.ownerUid) &&
+        isValidString(data.doc_number, 1, 100) &&
+        isValidString(data.doc_title, 1, 300) &&
+        data.category in [
+          'Pedoman & Kebijakan PPI',
+          'SPO / SOP',
+          'Laporan Audit Supervisi',
+          'Surveilans HAIs',
+          'ICRA',
+          'Bundle PPI',
+          'Evaluasi & RTL'
+        ] &&
+        isValidString(data.unit_owner, 1, 120) &&
+        isValidString(data.uploaded_by, 1, 120) &&
+        isValidOptionalString(data, 'updated_at', 40) &&
+        data.file_format in ['PDF', 'DOCX', 'XLSX'] &&
+        data.validation_status in ['Disetujui', 'Menunggu', 'Revisi'] &&
+        isValidString(data.drive_url, 0, 2000) &&
+        isValidOptionalString(data, 'notes', 1000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDocumentLog(data) {
+      return data.keys().hasAll([
+          'log_id', 'ownerUid', 'timestamp', 'user_name', 'user_email',
+          'role', 'unit_name', 'document_category', 'action_type',
+          'document_title', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'log_id', 'ownerUid', 'timestamp', 'user_name', 'user_email',
+          'role', 'unit_name', 'device_info', 'document_category', 'action_type',
+          'doc_number', 'document_title', 'document_metadata',
+          'compliance_or_status', 'file_url_or_payload', 'createdAt'
+        ]) &&
+        isValidId(data.log_id) &&
+        isValidId(data.ownerUid) &&
+        isValidString(data.timestamp, 1, 40) &&
+        isValidString(data.user_name, 1, 120) &&
+        isValidString(data.user_email, 0, 120) &&
+        isValidString(data.role, 1, 60) &&
+        isValidString(data.unit_name, 1, 120) &&
+        isValidOptionalString(data, 'device_info', 160) &&
+        isValidString(data.document_category, 1, 80) &&
+        isValidString(data.action_type, 1, 60) &&
+        isValidOptionalString(data, 'doc_number', 100) &&
+        isValidString(data.document_title, 1, 300) &&
+        isValidOptionalString(data, 'document_metadata', 500) &&
+        isValidOptionalString(data, 'compliance_or_status', 120) &&
+        isValidOptionalString(data, 'file_url_or_payload', 2000) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAppConfig(data) {
+      return data.keys().hasAll(['hospitalName', 'appName', 'complianceTarget', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'hospitalName', 'hospitalAddress', 'appName', 'auditPeriodLabel',
+          'complianceTarget', 'gasWebAppUrl', 'spreadsheetName', 'spreadsheetUrl',
+          'autoSyncGas', 'updatedAt'
+        ]) &&
+        isValidString(data.hospitalName, 1, 160) &&
+        isValidOptionalString(data, 'hospitalAddress', 300) &&
+        isValidString(data.appName, 1, 160) &&
+        isValidOptionalString(data, 'auditPeriodLabel', 120) &&
+        data.complianceTarget is number && data.complianceTarget >= 0 && data.complianceTarget <= 100 &&
+        isValidOptionalString(data, 'gasWebAppUrl', 2000) &&
+        isValidOptionalString(data, 'spreadsheetName', 160) &&
+        isValidOptionalString(data, 'spreadsheetUrl', 2000) &&
+        (!('autoSyncGas' in data) || data.autoSyncGas is bool) &&
+        data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // COLLECTIONS
+    // =========================================================================
+
+    // 1. Trusted Admins Registry
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (isAdmin() || request.auth.uid == adminUid);
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() &&
+        isValidId(adminUid) &&
+        isValidAdminRecord(incoming()) &&
+        incoming().uid == adminUid &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if isSignedIn() &&
+        isValidId(adminUid) &&
+        isValidAdminRecord(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(adminUid) && isAdmin();
+    }
+
+    // 2. Permanent Clinical Audits
+    match /audits/{auditId} {
+      allow get: if isSignedIn() && isValidId(auditId) && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isSignedIn() &&
+        isValidId(auditId) &&
+        isValidAuditRecord(incoming()) &&
+        incoming().id == auditId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(auditId) &&
+        isValidAuditRecord(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            // Action 1: Owner edits Draft audit before final submission
+            existing().ownerUid == request.auth.uid &&
+            existing().status == 'Draft' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'auditDate', 'auditTime', 'shift', 'unitId', 'unitName', 'auditedStaffName',
+              'categoryId', 'categoryName', 'status', 'notes',
+              'findingsList', 'findingsSummary', 'recommendationsList', 'recommendation',
+              'repairNotesList', 'repairNotes',
+              'photoDataUrl', 'photoCaption', 'repairPhotoDataUrl', 'repairPhotoCaption',
+              'totalApplicable', 'totalCompliant', 'totalFindings', 'totalNeedsImprovement',
+              'complianceRate', 'followUpStatus', 'updatedAtIso', 'updatedAt'
+            ])
+          ) ||
+          (
+            // Action 2: Owner updates follow-up / repair documentation on submitted audit
+            existing().ownerUid == request.auth.uid &&
+            existing().status == 'Terkirim' &&
+            incoming().status == 'Terkirim' &&
+            incoming().followUpStatus != 'Selesai' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'followUpStatus', 'repairNotesList', 'repairNotes',
+              'repairPhotoDataUrl', 'repairPhotoCaption', 'updatedAtIso', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSignedIn() &&
+        isValidId(auditId) &&
+        (isAdmin() || (existing().ownerUid == request.auth.uid && existing().status == 'Draft'));
+    }
+
+    // 3. Permanent Saved Documents Archive
+    match /saved_documents/{docId} {
+      allow get: if isSignedIn() && isValidId(docId) && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isSignedIn() &&
+        isValidId(docId) &&
+        isValidSavedDocument(incoming()) &&
+        incoming().doc_id == docId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(docId) &&
+        isValidSavedDocument(incoming()) &&
+        incoming().doc_id == existing().doc_id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            existing().validation_status != 'Disetujui' &&
+            incoming().validation_status != 'Disetujui' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'doc_number', 'doc_title', 'category', 'unit_owner',
+              'file_format', 'drive_url', 'notes', 'updated_at', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(docId) && isAdmin();
+    }
+
+    // 4. Immutable Document Activity Logs (PII isolated)
+    match /document_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isSignedIn() &&
+        isValidId(logId) &&
+        isValidDocumentLog(incoming()) &&
+        incoming().log_id == logId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(logId) && isAdmin();
+    }
+
+    // 5. Hospital Application Settings (Admin-only)
+    match /app_settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() &&
+        isValidId(settingId) &&
+        isValidAppConfig(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isSignedIn() &&
+        isValidId(settingId) &&
+        isValidAppConfig(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'hospitalName', 'hospitalAddress', 'appName', 'auditPeriodLabel',
+          'complianceTarget', 'gasWebAppUrl', 'spreadsheetName', 'spreadsheetUrl',
+          'autoSyncGas', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if false;
+    }
+  }
+}

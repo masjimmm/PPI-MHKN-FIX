@@ -1,0 +1,461 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator grant record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "AuditRecord": {
+      "title": "AuditRecord",
+      "description": "Permanent PPI clinical supervision audit record stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "auditNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "auditDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "auditTime": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "shift": {
+          "type": "string",
+          "enum": ["Pagi", "Siang", "Malam"]
+        },
+        "auditorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "auditorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "unitId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "unitName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "auditedStaffName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "categoryName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Draft", "Terkirim"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "findingsList": {
+          "type": "array",
+          "description": "5 to 10 structured audit findings."
+        },
+        "findingsSummary": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "recommendationsList": {
+          "type": "array",
+          "description": "Up to 10 structured improvement recommendations."
+        },
+        "recommendation": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "repairNotesList": {
+          "type": "array",
+          "description": "Up to 10 structured repair documentation notes."
+        },
+        "repairNotes": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "photoCaption": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "repairPhotoDataUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "repairPhotoCaption": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "totalApplicable": {
+          "type": "number"
+        },
+        "totalCompliant": {
+          "type": "number"
+        },
+        "totalFindings": {
+          "type": "number"
+        },
+        "totalNeedsImprovement": {
+          "type": "number"
+        },
+        "complianceRate": {
+          "type": "number"
+        },
+        "followUpStatus": {
+          "type": "string",
+          "enum": ["Belum Ditindaklanjuti", "Dalam Proses", "Menunggu Verifikasi", "Selesai"]
+        },
+        "createdAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "auditNumber",
+        "auditDate",
+        "auditorId",
+        "auditorName",
+        "unitId",
+        "unitName",
+        "categoryId",
+        "categoryName",
+        "status",
+        "findingsSummary",
+        "recommendation",
+        "totalApplicable",
+        "totalCompliant",
+        "totalFindings",
+        "totalNeedsImprovement",
+        "complianceRate",
+        "followUpStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedDocument": {
+      "title": "SavedDocument",
+      "description": "Permanent archive record of PPI documents (Pedoman, SPO, Laporan Audit, ICRA, Bundle, RTL).",
+      "type": "object",
+      "properties": {
+        "doc_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "doc_number": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "doc_title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Pedoman & Kebijakan PPI",
+            "SPO / SOP",
+            "Laporan Audit Supervisi",
+            "Surveilans HAIs",
+            "ICRA",
+            "Bundle PPI",
+            "Evaluasi & RTL"
+          ]
+        },
+        "unit_owner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "uploaded_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "file_format": {
+          "type": "string",
+          "enum": ["PDF", "DOCX", "XLSX"]
+        },
+        "validation_status": {
+          "type": "string",
+          "enum": ["Disetujui", "Menunggu", "Revisi"]
+        },
+        "drive_url": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "doc_id",
+        "ownerUid",
+        "doc_number",
+        "doc_title",
+        "category",
+        "unit_owner",
+        "uploaded_by",
+        "file_format",
+        "validation_status",
+        "drive_url",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DocumentLog": {
+      "title": "DocumentLog",
+      "description": "Immutable activity log entry for PPI document interactions.",
+      "type": "object",
+      "properties": {
+        "log_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "user_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "user_email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "unit_name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "device_info": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "document_category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "action_type": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "doc_number": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "document_title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "document_metadata": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "compliance_or_status": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "file_url_or_payload": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "log_id",
+        "ownerUid",
+        "timestamp",
+        "user_name",
+        "user_email",
+        "role",
+        "unit_name",
+        "document_category",
+        "action_type",
+        "document_title",
+        "createdAt"
+      ]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Hospital PPI application settings and Google Sheets integration config.",
+      "type": "object",
+      "properties": {
+        "hospitalName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "hospitalAddress": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "appName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "auditPeriodLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "complianceTarget": {
+          "type": "number"
+        },
+        "gasWebAppUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "spreadsheetName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "spreadsheetUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "autoSyncGas": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["hospitalName", "appName", "complianceTarget", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Administrator registry keyed by Firebase Auth UID."
+    },
+    "/audits/{auditId}": {
+      "schema": { "$ref": "#/entities/AuditRecord" },
+      "description": "Permanent clinical PPI audit records."
+    },
+    "/saved_documents/{docId}": {
+      "schema": { "$ref": "#/entities/SavedDocument" },
+      "description": "Permanent archive of PPI documents."
+    },
+    "/document_logs/{logId}": {
+      "schema": { "$ref": "#/entities/DocumentLog" },
+      "description": "Immutable PPI document activity logs with PII isolation."
+    },
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Admin-managed hospital PPI application configuration."
+    }
+  }
+}

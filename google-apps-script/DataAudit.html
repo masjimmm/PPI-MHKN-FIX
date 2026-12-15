@@ -1,0 +1,34 @@
+<section id="page-data" class="page-view hidden">
+  <div class="card">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;">
+      <div>
+        <h2 style="font-size:18px;">Data Audit Supervisi PPI</h2>
+        <p style="font-size:13px;color:#64748B;">Riwayat pemeriksaan lengkap yang tersimpan di Google Sheets.</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <input id="search-audit" class="input" style="width:220px;" placeholder="Cari nomor / unit / auditor..." oninput="renderAuditTable()" />
+        <button class="btn" onclick="window.print()">Export PDF / Cetak</button>
+      </div>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>No. Audit</th>
+            <th>Tanggal</th>
+            <th>Unit</th>
+            <th>Kategori</th>
+            <th>Auditor</th>
+            <th>Kepatuhan</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="audit-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="audit-detail-panel" class="card hidden" style="margin-top:16px;"></div>
+</section>

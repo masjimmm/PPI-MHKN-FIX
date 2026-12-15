@@ -1,0 +1,29 @@
+<section id="page-rekap" class="page-view hidden">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <div>
+        <h2 style="font-size:18px;">Rekapitulasi &amp; Laporan Kepatuhan PPI</h2>
+        <p style="font-size:13px;color:#64748B;">Ringkasan jumlah audit, temuan, tindak lanjut, dan persentase kepatuhan per unit.</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="exportRecapCsvClient()">Export Excel (CSV)</button>
+        <button class="btn btn-primary" onclick="window.print()">Cetak Laporan PDF</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Unit Rumah Sakit</th>
+            <th>Total Audit</th>
+            <th>Total Temuan</th>
+            <th>Temuan Selesai</th>
+            <th>Belum Ditindaklanjuti</th>
+            <th>Kepatuhan Rata-rata</th>
+          </tr>
+        </thead>
+        <tbody id="recap-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</section>

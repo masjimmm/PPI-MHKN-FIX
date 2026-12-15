@@ -1,0 +1,78 @@
+<section id="page-input" class="page-view hidden">
+  <div class="card">
+    <h2 style="font-size:18px;margin-bottom:4px;">Formulir Input Audit Supervisi PPI</h2>
+    <p style="font-size:13px;color:#64748B;margin-bottom:18px;">Lengkapi checklist pengamatan, keterangan temuan, dan tanda tangan digital Auditor serta Penanggung Jawab Unit.</p>
+
+    <form id="form-audit-gas" onsubmit="submitGasAudit(event, 'Terkirim')">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:18px;">
+        <div>
+          <label style="font-size:12.5px;font-weight:700;">Nomor Audit Otomatis</label>
+          <input id="inp-audit-number" class="input" readonly />
+        </div>
+        <div>
+          <label style="font-size:12.5px;font-weight:700;">Tanggal Audit</label>
+          <input id="inp-audit-date" class="input" type="date" required onchange="refreshNextAuditNumber()" />
+        </div>
+        <div>
+          <label style="font-size:12.5px;font-weight:700;">Unit yang Diaudit</label>
+          <select id="inp-unit" class="input" required></select>
+        </div>
+        <div>
+          <label style="font-size:12.5px;font-weight:700;">Nama Petugas / PIC Unit</label>
+          <input id="inp-staff" class="input" type="text" required placeholder="Nama perawat / petugas unit" />
+        </div>
+        <div>
+          <label style="font-size:12.5px;font-weight:700;">Kategori Audit</label>
+          <select id="inp-category" class="input" required onchange="renderChecklistItems()"></select>
+        </div>
+        <div>
+          <label style="font-size:12.5px;font-weight:700;">Dokumentasi Foto (Opsional)</label>
+          <input id="inp-photo" class="input" type="file" accept="image/*" />
+        </div>
+      </div>
+
+      <div style="margin-bottom:18px;">
+        <h3 style="font-size:14.5px;margin-bottom:10px;">Daftar Checklist Audit</h3>
+        <div id="checklist-container"></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:20px;">
+        <div>
+          <label style="font-size:12.5px;font-weight:700;">Keterangan Temuan</label>
+          <textarea id="inp-findings" rows="3" placeholder="Ringkasan temuan lapangan..."></textarea>
+        </div>
+        <div>
+          <label style="font-size:12.5px;font-weight:700;">Rekomendasi Perbaikan</label>
+          <textarea id="inp-recommendation" rows="3" placeholder="Rekomendasi perbaikan & target waktu..."></textarea>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:20px;">
+        <div class="card" style="padding:14px;">
+          <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">Tanda Tangan Auditor / IPCN</div>
+          <canvas id="canvas-auditor" class="sig-canvas" width="420" height="160"></canvas>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button type="button" class="btn" onclick="clearSig('auditor')">Hapus / Ulangi</button>
+            <button type="button" class="btn btn-primary" onclick="saveSig('auditor')">Simpan Tanda Tangan</button>
+          </div>
+          <div id="sig-status-auditor" style="font-size:12px;color:#64748B;margin-top:6px;">Belum disimpan</div>
+        </div>
+
+        <div class="card" style="padding:14px;">
+          <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">Tanda Tangan Penanggung Jawab Unit</div>
+          <canvas id="canvas-unit" class="sig-canvas" width="420" height="160"></canvas>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button type="button" class="btn" onclick="clearSig('unit')">Hapus / Ulangi</button>
+            <button type="button" class="btn btn-primary" onclick="saveSig('unit')">Simpan Tanda Tangan</button>
+          </div>
+          <div id="sig-status-unit" style="font-size:12px;color:#64748B;margin-top:6px;">Belum disimpan</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button type="button" class="btn" onclick="submitGasAudit(event, 'Draft')">Simpan sebagai Draft</button>
+        <button type="submit" class="btn btn-primary">Kirim Hasil Audit</button>
+      </div>
+    </form>
+  </div>
+</section>

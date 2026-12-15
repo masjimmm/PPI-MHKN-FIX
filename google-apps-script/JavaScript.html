@@ -1,0 +1,20 @@
+<script>
+  (function () {
+    var root = document.getElementById('gas-app-content');
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          root.textContent =
+            'Database siap: ' +
+            (res.spreadsheetName || 'Google Sheets') +
+            ' — 9 sheet relasional (USERS, UNITS, CATEGORIES, CHECKLIST, AUDIT_HEADER, AUDIT_DETAIL, SIGNATURE, FOLLOW_UP, AUDIT_LOG) telah terverifikasi.';
+        })
+        .withFailureHandler(function (err) {
+          root.textContent = 'Gagal inisialisasi: ' + (err && err.message ? err.message : String(err));
+        })
+        .setupDatabase();
+    } else {
+      root.textContent = 'Deploy file ini sebagai Google Apps Script Web App untuk menghubungkan Dashboard Audit Supervisi PPI ke Google Sheets.';
+    }
+  })();
+</script>

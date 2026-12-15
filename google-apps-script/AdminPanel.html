@@ -1,0 +1,30 @@
+<section id="page-admin" class="page-view hidden">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;">
+    <div class="card">
+      <h3 style="font-size:16px;margin-bottom:10px;">Tambah Pengguna Baru</h3>
+      <form onsubmit="handleAdminCreateUser(event)">
+        <div style="margin-bottom:10px;"><label style="font-size:12px;font-weight:700;">Username</label><input id="adm-u-username" class="input" required /></div>
+        <div style="margin-bottom:10px;"><label style="font-size:12px;font-weight:700;">Nama Lengkap</label><input id="adm-u-name" class="input" required /></div>
+        <div style="margin-bottom:10px;"><label style="font-size:12px;font-weight:700;">Role</label>
+          <select id="adm-u-role" class="input">
+            <option value="auditor">Auditor / IPCN</option>
+            <option value="viewer">Viewer / Manajemen</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div style="margin-bottom:10px;"><label style="font-size:12px;font-weight:700;">Password</label><input id="adm-u-pass" class="input" type="password" minlength="6" required /></div>
+        <button type="submit" class="btn btn-primary">Simpan Pengguna</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:16px;margin-bottom:10px;">Tambah Master Unit</h3>
+      <form onsubmit="handleAdminCreateUnit(event)">
+        <div style="margin-bottom:10px;"><label style="font-size:12px;font-weight:700;">Kode Unit</label><input id="adm-unit-code" class="input" required placeholder="Contoh: OK" /></div>
+        <div style="margin-bottom:10px;"><label style="font-size:12px;font-weight:700;">Nama Unit</label><input id="adm-unit-name" class="input" required placeholder="Contoh: Kamar Operasi" /></div>
+        <div style="margin-bottom:10px;"><label style="font-size:12px;font-weight:700;">Area / Lantai</label><input id="adm-unit-area" class="input" placeholder="Lantai 3" /></div>
+        <button type="submit" class="btn btn-primary">Simpan Unit</button>
+      </form>
+    </div>
+  </div>
+</section>

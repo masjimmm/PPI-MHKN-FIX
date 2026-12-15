@@ -1,0 +1,47 @@
+<section id="auth-screen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(135deg,#0F2942 0%,#163A5C 55%,#0D9488 100%);">
+  <div class="card" style="width:100%;max-width:440px;padding:32px;">
+    <div style="margin-bottom:24px;">
+      <p style="font-size:12px;font-weight:700;color:#0D9488;margin-bottom:4px;">Sistem Manajemen Rumah Sakit</p>
+      <h1 style="font-size:22px;font-weight:800;color:#0F2942;">Dashboard Audit Supervisi PPI</h1>
+      <p style="font-size:13px;color:#64748B;margin-top:4px;">Masuk menggunakan akun Komite PPI atau aktifkan akun Admin awal.</p>
+    </div>
+
+    <div id="login-error" class="hidden" style="margin-bottom:14px;padding:10px 12px;border-radius:8px;background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;font-size:13px;"></div>
+
+    <!-- Form Login -->
+    <form id="form-login" onsubmit="handleGasLogin(event)">
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:13px;font-weight:600;margin-bottom:5px;">Username</label>
+        <input id="login-username" class="input" type="text" required autocomplete="username" placeholder="Masukkan username" />
+      </div>
+      <div style="margin-bottom:18px;">
+        <label style="display:block;font-size:13px;font-weight:600;margin-bottom:5px;">Password</label>
+        <div style="display:flex;gap:8px;">
+          <input id="login-password" class="input" type="password" required autocomplete="current-password" placeholder="Masukkan password" />
+          <button type="button" class="btn" onclick="togglePasswordField('login-password')">Lihat</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;">Masuk ke Dashboard</button>
+    </form>
+
+    <!-- Form Setup Admin Awal (hanya tampil jika belum ada Admin di Google Sheets) -->
+    <form id="form-bootstrap-admin" class="hidden" onsubmit="handleGasBootstrapAdmin(event)">
+      <div style="margin-bottom:14px;padding:10px 12px;border-radius:8px;background:#EBF4FA;color:#0F2942;font-size:12.5px;">
+        Belum ada akun Admin terdaftar di sheet <strong>Users</strong>. Buat akun Admin awal yang aman.
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;">Username Admin</label>
+        <input id="boot-username" class="input" type="text" value="admin" required />
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;">Nama Lengkap</label>
+        <input id="boot-fullname" class="input" type="text" value="Administrator Komite PPI" required />
+      </div>
+      <div style="margin-bottom:16px;">
+        <label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;">Password Admin (Min. 8 karakter)</label>
+        <input id="boot-password" class="input" type="password" minlength="8" required />
+      </div>
+      <button type="submit" class="btn btn-navy" style="width:100%;padding:11px;">Aktifkan Akun Admin</button>
+    </form>
+  </div>
+</section>

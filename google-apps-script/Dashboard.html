@@ -1,0 +1,37 @@
+<section id="page-dashboard" class="page-view">
+  <div class="card" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;">
+    <div style="flex:1;min-width:150px;">
+      <label style="font-size:12px;font-weight:700;color:#64748B;">Filter Unit</label>
+      <select id="filter-unit" onchange="refreshDashboard()"><option value="">Semua Unit</option></select>
+    </div>
+    <div style="flex:1;min-width:150px;">
+      <label style="font-size:12px;font-weight:700;color:#64748B;">Filter Kategori</label>
+      <select id="filter-category" onchange="refreshDashboard()"><option value="">Semua Kategori</option></select>
+    </div>
+    <div style="flex:1;min-width:130px;">
+      <label style="font-size:12px;font-weight:700;color:#64748B;">Bulan</label>
+      <select id="filter-month" onchange="refreshDashboard()">
+        <option value="">Semua Bulan</option>
+        <option value="01">Januari</option><option value="02">Februari</option><option value="03">Maret</option>
+        <option value="04">April</option><option value="05">Mei</option><option value="06">Juni</option>
+        <option value="07">Juli</option><option value="08">Agustus</option><option value="09">September</option>
+        <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" onclick="refreshDashboard()">Muat Ulang Data</button>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="card"><div style="font-size:12px;color:#64748B;">Total Audit</div><div id="kpi-total-audit" class="kpi-val">0</div></div>
+    <div class="card"><div style="font-size:12px;color:#64748B;">Unit Diaudit</div><div id="kpi-total-units" class="kpi-val">0</div></div>
+    <div class="card"><div style="font-size:12px;color:#64748B;">Total Temuan</div><div id="kpi-total-findings" class="kpi-val">0</div></div>
+    <div class="card"><div style="font-size:12px;color:#64748B;">Temuan Selesai</div><div id="kpi-resolved" class="kpi-val" style="color:#15803D;">0</div></div>
+    <div class="card"><div style="font-size:12px;color:#64748B;">Belum Ditindaklanjuti</div><div id="kpi-pending" class="kpi-val" style="color:#B91C1C;">0</div></div>
+    <div class="card"><div style="font-size:12px;color:#64748B;">Kepatuhan Rata-rata</div><div id="kpi-compliance" class="kpi-val" style="color:#0D9488;">0%</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;">
+    <div class="card"><h3 style="font-size:15px;margin-bottom:12px;">Jumlah Audit per Bulan</h3><canvas id="chart-monthly" height="200"></canvas></div>
+    <div class="card"><h3 style="font-size:15px;margin-bottom:12px;">Kepatuhan per Unit (%)</h3><canvas id="chart-unit" height="200"></canvas></div>
+  </div>
+</section>

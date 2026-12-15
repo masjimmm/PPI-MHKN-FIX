@@ -1,0 +1,594 @@
+export type UserRole = 'admin_qr' | 'approver' | 'user_unit';
+
+export type UserPositionLevel =
+  | 'admin_qr'
+  | 'kanit'
+  | 'kadept'
+  | 'kadiv'
+  | 'direktur'
+  | 'staff';
+
+export type HospitalUnit =
+  | 'IGD'
+  | 'ICU'
+  | 'Farmasi'
+  | 'Keperawatan'
+  | 'FMS/GA'
+  | 'Rekam Medis'
+  | 'Laboratorium'
+  | 'QR';
+
+export const HOSPITAL_UNITS: HospitalUnit[] = [
+  'IGD',
+  'ICU',
+  'Farmasi',
+  'Keperawatan',
+  'FMS/GA',
+  'Rekam Medis',
+  'Laboratorium',
+  'QR',
+];
+
+export type DocumentCategory =
+  | 'Kebijakan'
+  | 'Pedoman'
+  | 'Panduan'
+  | 'SPO'
+  | 'SK'
+  | 'Program Kerja'
+  | 'Laporan Evaluasi';
+
+export const DOCUMENT_CATEGORIES: DocumentCategory[] = [
+  'Kebijakan',
+  'Pedoman',
+  'Panduan',
+  'SPO',
+  'SK',
+  'Program Kerja',
+  'Laporan Evaluasi',
+];
+
+export type PedomanSubcategory =
+  | 'Pedoman Pelayanan'
+  | 'Pedoman Pengorganisasian'
+  | 'Pedoman Kerja';
+
+export type CopyStampType = 'cc' | 'uncc';
+
+export type ManualSignerKey = 'kanit' | 'kadeptKadiv' | 'programPic' | 'direktur';
+
+/**
+ * 6-Stage Regulation Approval Workflow + Obsolete Archive:
+ * 1. draft                -> Tahap 1: Penyusunan oleh KANIT (Draft Unit / Perlu Revisi / Revisi QR)
+ * 2. approver_review      -> Tahap 2: Persetujuan KADEPT / KADIV (Menunggu Persetujuan)
+ * 3. qr_review            -> Tahap 3: Review oleh Departemen QR
+ * 4. ready_to_print       -> Tahap 4: Disetujui QR – Siap Dicetak (Dikembalikan otomatis ke KANIT pemilik)
+ * 5. pending_verification -> Tahap 5: Menunggu Verifikasi Dokumen Bertanda Tangan (Upload scan PDF TTD manual + Word final)
+ * 6. evaluation           -> Tahap 6: Rilis & Berlaku Aktif (Evaluasi Berkala)
+ * 7. archived             -> Arsip Obsolete / Usang
+ */
+export type LifecycleStage =
+  | 'draft'
+  | 'approver_review'
+  | 'qr_review'
+  | 'ready_to_print'
+  | 'pending_verification'
+  | 'evaluation'
+  | 'archived';
+
+export type WorkflowSubStatus =
+  | 'draft_unit'
+  | 'menunggu_persetujuan'
+  | 'perlu_revisi'
+  | 'disetujui_approver'
+  | 'review_qr'
+  | 'revisi_qr'
+  | 'disetujui_qr_siap_cetak'
+  | 'menunggu_verifikasi_ttd'
+  | 'rilis'
+  | 'obsolete';
+
+export type ManualSignatureStatus =
+  | 'belum_diproses'
+  | 'menunggu_ttd'
+  | 'sudah_ditandatangani';
+
+export interface ManualSignatureRecord {
+  roleLabel: string;
+  signerName: string;
+  signerTitle: string;
+  status: ManualSignatureStatus;
+  verifiedBy?: string;
+  verifiedAt?: string;
+}
+
+export interface ManualSignatureBundle {
+  kanit: ManualSignatureRecord;
+  kadeptKadiv: ManualSignatureRecord;
+  programPic?: ManualSignatureRecord;
+  direktur: ManualSignatureRecord;
+}
+
+export interface ReviewFeedback {
+  returnedBy: 'approver' | 'qr';
+  reviewerName: string;
+  reviewerRole: string;
+  date: string;
+  targetVersion: string;
+  note: string;
+}
+
+export interface ReviewCommentEntry {
+  id: string;
+  stage: LifecycleStage;
+  authorId: string;
+  authorName: string;
+  authorRole: string;
+  decision: 'comment' | 'edited' | 'approved' | 'revision_requested';
+  comment: string;
+  editedFields?: string[];
+  timestamp: string;
+}
+
+export interface DocumentFileRevision {
+  id: string;
+  version: string;
+  stageLabel: string;
+  wordFileName?: string;
+  pdfFileName?: string;
+  wordVaultKey?: string;
+  pdfVaultKey?: string;
+  isSignedScan?: boolean;
+  ccStage?: 'pre_cc' | 'post_cc';
+  uploadedBy: string;
+  uploadedAt: string;
+  note?: string;
+}
+
+export interface OfficialCcAssetMeta {
+  fileName: string;
+  mimeType: 'image/png' | 'image/jpeg';
+  width: number;
+  height: number;
+  source: 'project_asset' | 'uploaded_slot';
+  uploadedAt: string;
+}
+
+export type SpoLevel = 'System' | 'Organization' | 'Division' | 'Department';
+export type SpoCategoryType = 'Clinical' | 'Manajemen' | 'Regulatory';
+
+export interface SpoApprovalPerson {
+  name: string;
+  title: string;
+}
+
+export interface SpoRevisionRow {
+  id: string;
+  docNumber: string;
+  revisionNumber: string;
+  changeSummary: string;
+}
+
+export interface SpoDocumentData {
+  title: string;
+  docNumber: string;
+  unit: HospitalUnit;
+  issueDate: string; // Tanggal Terbit
+  effectiveDate: string; // Tanggal Efektif
+  revisionNumber: string; // Nomor Revisi (e.g., "00", "01")
+  level: SpoLevel;
+  spoCategory: SpoCategoryType;
+  preparedBy: SpoApprovalPerson; // KANIT
+  approvedBy: SpoApprovalPerson; // KADEPT / KADIV
+  establishedBy: SpoApprovalPerson; // DIREKTUR
+  definition: string;
+  purpose: string;
+  policy: string;
+  procedure: string;
+  relatedUnits: string;
+  references: string;
+  relatedDocuments: string;
+  revisionHistory: SpoRevisionRow[];
+}
+
+export type DocumentHealthStatus =
+  | 'berlaku'
+  | 'mendekati_expired'
+  | 'perlu_review'
+  | 'expired'
+  | 'obsolete'
+  | 'dalam_proses';
+
+export type ExpiryAlertWindow = 'H-1 Bulan' | 'H-3 Bulan' | 'H-6 Bulan' | 'Expired' | null;
+
+export interface UserAccount {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+  passwordHash?: string;
+  passwordSalt?: string;
+  role: UserRole;
+  positionLevel: UserPositionLevel;
+  title: string;
+  unit: HospitalUnit;
+  /** For KADEPT / KADIV Approvers: list of units they are authorized to approve */
+  managedUnits?: HospitalUnit[];
+  active: boolean;
+  createdAt: string;
+}
+
+export interface ControlCopyLogEntry {
+  id: string;
+  userId: string;
+  userName: string;
+  userUnit: HospitalUnit;
+  action: 'view' | 'download';
+  timestamp: string;
+}
+
+export interface LifecycleHistoryEntry {
+  stage: LifecycleStage;
+  actorName: string;
+  actorRole: string;
+  timestamp: string;
+  note: string;
+}
+
+export interface HospitalDocument {
+  id: string;
+  docNumber: string;
+  sequenceNumber: number;
+  title: string;
+  category: DocumentCategory;
+  documentSubcategory?: string;
+  unit: HospitalUnit;
+  version: string; // e.g., "v1.0", "v2.0"
+  inputType: 'baru' | 'migrasi';
+  description: string;
+  additionalNotes?: string;
+  tags: string[];
+
+  // Primary display metadata (backward-compatible)
+  fileName: string;
+  fileType: 'PDF' | 'DOCX';
+  externalLink?: string;
+
+  // Mandatory Dual File Pair (Word .docx + PDF .pdf)
+  wordFileName?: string;
+  wordFileBase64?: string;
+  pdfFileName?: string;
+  pdfFileBase64?: string;
+  uploadedPdfBase64?: string;
+
+  // Stage 5 Signed Wet-Ink Package
+  finalWordFileName?: string;
+  finalWordBase64?: string;
+  signedPdfFileName?: string;
+  signedPdfBase64?: string;
+  signedPackageUploadedAt?: string;
+  signedPackageUploadedBy?: string;
+
+  // Preserved revision files history
+  fileRevisions: DocumentFileRevision[];
+
+  createdAt: string;
+  documentDate?: string;
+  effectiveDate: string;
+  expiryDate: string;
+  lastReviewedAt: string;
+  createdBy: string;
+  createdByUserId?: string;
+  /** Revisi Kelima 4: Editable PIC Penginput Dokumen (with academic/professional title) */
+  picInputName?: string;
+  /** Revisi Kelima 1: Ketua Program / PIC for Program Kerja & Laporan Evaluasi */
+  programPicName?: string;
+
+  // 6-stage lifecycle state
+  stage: LifecycleStage;
+  workflowSubStatus: WorkflowSubStatus;
+  assignedReviewer: string;
+  assignedApproverUnit: string;
+
+  // Three Manual Signatures (Wet-Ink on Printed Paper -> Scanned PDF)
+  manualSignatures: ManualSignatureBundle;
+
+  // Approver (KADEPT/KADIV) Workflow Approval (Workflow only, NOT official signature)
+  approverWorkflowApproved?: boolean;
+  approverWorkflowBy?: string;
+  approverWorkflowAt?: string;
+
+  // QR Review Result & Auto-Return Feedback
+  qrReviewedBy?: string;
+  qrReviewedAt?: string;
+  qrReviewNote?: string;
+  reviewFeedback?: ReviewFeedback;
+  reviewComments?: ReviewCommentEntry[];
+  approverEditedAt?: string;
+  approverEditedBy?: string;
+
+  // Structured SPO Data (when created via Direct SPO Builder Form)
+  spoData?: SpoDocumentData;
+
+  // Release: QR Verification + Official CC/UNCC (Pre-CC & Post-CC) + Socialization (Portal UMAN)
+  qrVerifiedAt?: string;
+  qrVerifiedBy?: string;
+  ccCompleted?: boolean;
+  copyStampType?: CopyStampType;
+  ccAppliedAt?: string;
+  ccAppliedBy?: string;
+  ccAssetFileName?: string;
+  preCcWordFileName?: string;
+  preCcPdfFileName?: string;
+  postCcWordFileName?: string;
+  postCcWordBase64?: string;
+  postCcPdfFileName?: string;
+  postCcPdfBase64?: string;
+
+  distributed: boolean;
+  controlCopyStampCode?: string;
+  ccUnits: HospitalUnit[];
+  distributedAt?: string;
+  socialized: boolean;
+  linkedUmandId?: string;
+  socializedAt?: string;
+  socializedBy?: string;
+  releasedAt?: string;
+  releasedBy?: string;
+
+  // Evaluation decision
+  obsoleteReason?: string;
+  supersededByDocNumber?: string;
+
+  // Control Copy Analytics (Admin QR)
+  visitorsCount: number;
+  accessLogs: ControlCopyLogEntry[];
+  history: LifecycleHistoryEntry[];
+}
+
+export type AuditActionType =
+  | 'view'
+  | 'preview'
+  | 'download'
+  | 'create'
+  | 'edit'
+  | 'review'
+  | 'approval'
+  | 'release'
+  | 'status_change';
+
+export interface DocumentAuditEntry {
+  id: string;
+  docId: string;
+  docNumber: string;
+  docTitle: string;
+  docUnit: HospitalUnit;
+  action: AuditActionType;
+  actionLabel: string;
+  actorId: string;
+  actorName: string;
+  actorRole: string;
+  actorUnit: HospitalUnit;
+  timestamp: string; // YYYY-MM-DD HH:mm
+  details: string;
+  previousStatus?: string;
+  newStatus?: string;
+}
+
+export type UmandEvidenceCategory =
+  | 'undangan'
+  | 'materi'
+  | 'daftar_hadir'
+  | 'notulen'
+  | 'dokumentasi';
+
+export interface UmandPdfAttachment {
+  id: string;
+  fileName: string;
+  vaultKey: string;
+  uploadedAt: string;
+  uploadedBy?: string;
+  sizeBytes?: number;
+}
+
+export interface UmandRecord {
+  id: string;
+  eventTitle: string;
+  unit: HospitalUnit;
+  eventDate: string;
+  location: string;
+  relatedDocId?: string;
+  relatedDocNumber?: string;
+  relatedDocTitle?: string;
+  relatedDocCategory?: DocumentCategory;
+  relatedDocVersion?: string;
+  relatedDocDate?: string;
+  inputMode?: 'input' | 'upload';
+  uploadedBundleFile?: string;
+  /** Vault key for uploaded combined Paket UMAN PDF */
+  paketPdfVaultKey?: string;
+  picEmail?: string;
+  ccStatusSnapshot?: string;
+  socializationStatusSnapshot?: string;
+  undanganFile: string;
+  materiFile: string;
+  absensiFile: string;
+  notulenSummary: string;
+  /** Uploaded official Formulir Notulen (PDF only) stored in File Vault */
+  notulenPdfFileName?: string;
+  notulenPdfVaultKey?: string;
+  /** Revisi Kelima 7 & 10: 5-category PDF-only UMAN evidence attachments stored in File Vault */
+  evidenceFiles?: Partial<Record<UmandEvidenceCategory, UmandPdfAttachment[]>>;
+  /** Origin module for unified Portal UMAN + Training QR + Document Release database */
+  sourceModule?: 'portal_uman' | 'training_qr' | 'document_release';
+  linkedTrainingId?: string;
+  linkedTrainingTitle?: string;
+  /** Optional photo documentation */
+  dokumentasiFile?: string;
+  participantCount: number;
+  submittedBy: string;
+  createdAt: string;
+  updatedAt?: string;
+  cancelledAt?: string;
+  cancelReason?: string;
+}
+
+export interface AccreditationItem {
+  id: string;
+  standardCode: string;
+  pokja: string;
+  requirementTitle: string;
+  requiredCategory: DocumentCategory;
+  ownerUnit: HospitalUnit;
+  linkedDocId?: string;
+  notes?: string;
+}
+
+export interface QrTraining {
+  id: string;
+  title: string;
+  date: string;
+  trainer: string;
+  targetUnits: HospitalUnit[];
+  materialFile: string;
+  materialFileDataUrl?: string;
+  status: 'Terjadwal' | 'Selesai';
+  participants: number;
+  notes: string;
+}
+
+export interface EmailReminderLog {
+  id: string;
+  docId: string;
+  docNumber: string;
+  docTitle: string;
+  unit: HospitalUnit;
+  recipientEmail: string;
+  alertType: string;
+  sentBy: string;
+  sentAt: string;
+  subject: string;
+}
+
+export interface SyncConfig {
+  webAppUrl: string;
+  spreadsheetName: string;
+  driveFolderName: string;
+  autoSyncOnChange: boolean;
+  lastSyncedAt?: string;
+  lastSyncStatus?: 'idle' | 'success' | 'error';
+  lastSyncMessage?: string;
+}
+
+export interface SyncLogEntry {
+  id: string;
+  timestamp: string;
+  direction: 'push' | 'pull' | 'test';
+  status: 'success' | 'error';
+  actorName: string;
+  summary: string;
+  errorCode?: string;
+  failedPayload?: boolean;
+  retryOfId?: string;
+  retriedSuccess?: boolean;
+  recordCounts?: {
+    users: number;
+    documents: number;
+    workflows: number;
+    qrReviews: number;
+    fileMetadata: number;
+    umans: number;
+    auditLogs: number;
+  };
+}
+
+export type MainModule =
+  | 'dashboard'
+  | 'documents'
+  | 'project'
+  | 'accounts'
+  | 'timesheets'
+  | 'audit_log'
+  | 'sync_db';
+
+export type DocumentSubTab = 'files' | 'smart-search' | 'input' | 'revisions' | 'approvals' | 'analytics';
+export type ProjectSubTab = 'akreditasi' | 'umand' | 'training';
+
+export interface SmartSearchMatch {
+  documentId: string;
+  relevanceScore: number;
+  reason: string;
+}
+
+export interface SmartSearchResponse {
+  mode: 'gemini' | 'fallback';
+  reason?: string;
+  incidentSummary: string;
+  quickActions: string[];
+  matches: SmartSearchMatch[];
+}
+
+export interface ToastMessage {
+  id: string;
+  type: 'success' | 'info' | 'warning' | 'error';
+  title: string;
+  description?: string;
+}
+
+export type NotificationCategory = 'expiry' | 'approval' | 'workflow';
+export type NotificationSeverity = 'critical' | 'warning' | 'info';
+
+export type WorkflowEventType =
+  | 'submitted_to_approver'
+  | 'approver_decided'
+  | 'entered_qr_review'
+  | 'qr_reviewed'
+  | 'ready_to_print'
+  | 'signed_uploaded'
+  | 'cc_completed'
+  | 'uman_recorded'
+  | 'document_released';
+
+export interface WorkflowEventNotification {
+  id: string;
+  eventType: WorkflowEventType;
+  docId: string;
+  docNumber: string;
+  docTitle: string;
+  unit: HospitalUnit;
+  badgeLabel: string;
+  title: string;
+  description: string;
+  severity: NotificationSeverity;
+  createdAt: string; // YYYY-MM-DD HH:mm
+  actorName: string;
+  targetAction: 'approval_queue' | 'document_detail' | 'timesheets';
+}
+
+export interface ReleaseMilestoneItem {
+  key: 'signatures' | 'qr_verified' | 'cc_done' | 'uman_recorded' | 'released';
+  label: string;
+  completed: boolean;
+  statusLabel: string;
+  date: string;
+  pic: string;
+}
+
+export interface PortalNotification {
+  id: string;
+  docId: string;
+  docNumber: string;
+  docTitle: string;
+  unit: HospitalUnit;
+  category: NotificationCategory;
+  severity: NotificationSeverity;
+  badgeLabel: string;
+  title: string;
+  description: string;
+  deadlineDate: string;
+  daysRemaining: number;
+  targetAction: 'approval_queue' | 'document_detail' | 'timesheets';
+  eventType?: WorkflowEventType;
+  createdAt?: string;
+  isEventLog?: boolean;
+}
